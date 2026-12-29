@@ -48,6 +48,7 @@ Space: `--s1` to `--s8` (4, 8, 12, 16, 24, 32, 48, 72px). Radius: 3px on control
 - Link: accent text with a thin underline, thicker on hover. Inside code it keeps its token color and only gets the underline.
 - Current page or section: `--band-strong` ground. Target of a link: `--mark` ground.
 - Focus: 2px outline in the accent, 2px away. Never removed.
+- High contrast themes (`forced-colors`) drop every ground: what is current, chosen or marked gets an outline there.
 - Public members carry no mark. Protected and private ones do, with a word.
 - Kinds are marks made from C++ punctuation, in one color: `{}` types, `()` functions, `::` namespaces, `#` macros, `=` aliases.
 
@@ -128,6 +129,7 @@ Content starts at the text line. `.band-row` makes an element reach across the g
 
 - A signature has one `<code>` per line; continuation lines hang four characters in.
 - A listing. Lines are blocks, so there must be **no whitespace between them**. The number comes from CSS (`data-n`) and is never copied.
+  Tab stops at one number: the arrows move from it, Enter marks the line and Shift+Enter marks up to it.
   `.line-doc` marks lines that define something documented. For snippets add `data-snippet`, leave the numbers out and
   end each line with a line break, inside its `<span>`.
 

@@ -7,8 +7,9 @@ import { pageId } from './page-id';
 
 interface Props { lines: CodeLine[]; lang: string; title?: string; /** Already colored by Doxygen. */ highlighted?: boolean }
 const { lines, lang, title, highlighted = false } = Astro.props;
-const colored = highlighted ? lines : await colorLines(lines, lang);
+// Before waiting for anything, so that the ids are the same in every build.
 const id = pageId(Astro.request, 'code');
+const colored = highlighted ? lines : await colorLines(lines, lang);
 ---
 <div class="listing-box">
   {title && <div class="listing-title">{title}</div>}

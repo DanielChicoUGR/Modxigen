@@ -8,18 +8,19 @@ import type { Graph, GraphKind } from '../../model/types';
 import { drawDot, graphSource, UID } from '../../lib/graphviz';
 import { t } from '../../lib/i18n';
 import Icon from '../ui/Icon.astro';
-import { isFirst, pageId } from '../rich/page-id';
+import { pageId } from '../rich/page-id';
 import DiagramSource from './DiagramSource.astro';
 
 interface Props { graph?: Graph; kind?: GraphKind; scope?: string; dot?: string; label?: string; caption?: string }
 const { graph, kind = 'collaboration', scope, dot = '', label, caption } = Astro.props;
 
 const summary = graph && graphSource(graph, kind, scope);
-const drawing = await drawDot(summary?.source ?? dot);
+// Before waiting for the drawing, so that the ids are the same in every build.
 const id = pageId(Astro.request, 'diagram');
+const isFirst = id.endsWith('--1');
+const drawing = await drawDot(summary?.source ?? dot);
 const name = label ?? caption ?? t('diagram.name');
 const hidden = summary ? summary.total - summary.shown : 0;
-const needsWindow = drawing !== undefined && isFirst(Astro.request, 'diagram-window');
 const mixed = graph?.edges.some((edge) => edge.relation === 'usage');
 // Without Graphviz the relations of the root still say the essential.
 const labels = new Map(graph?.nodes.map((node) => [node.key, node.label]));
@@ -48,7 +49,7 @@ const svg = drawing?.svg
 ) : <DiagramSource engine="dot" source={dot} caption={caption} failed />}
 
 {/* One window for all the diagrams of the page. The script moves the drawing there and back. */}
-{needsWindow && (
+{isFirst && (
   <template data-diagram-window>
     <dialog class="diagram-window">
       <div class="diagram-bar">

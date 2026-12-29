@@ -53,8 +53,14 @@ docker run --rm --network none --read-only --tmpfs /tmp -u "$(id -u):$(id -g)" \
   -v "$PWD:/src:ro" -v "$PWD/dist:/dist" modxigen
 ```
 
+It reads the project's folder and, for images, the folders in `IMAGE_PATH`. Only pictures that are inside them go to the
+site: a comment that names any other file leaves the description of the image.
+
 `/tmp` holds the XML and the whole site while it is built. `--tmpfs` keeps that in memory: for large projects leave out
 `--read-only --tmpfs /tmp`.
+
+Memory grows with the project. One with 600 files and 3,000 classes, 4,266 pages, has been built with 1.5 GB
+(`--memory 1500m`) in a minute and a half. One with 60 files and 150 types needs less than 500 MB.
 
 ## The output folder
 
@@ -73,7 +79,7 @@ It goes next to the `Doxyfile`. An unknown key or a wrong value is an error.
 |---|---|
 | `site` | Origin the site is served from, without a path: `https://docs.example.com` |
 | `base` | Path under that origin: `/my-project/`. Default: `/` |
-| `repository` | Web address of the repository. Files link to `<repository>/blob/HEAD/<path>`, the form GitHub uses |
+| `repository` | Web address of the repository. Files link to `<repository>/blob/HEAD/<path>`, the form GitHub uses. The path is the real one, from the folder that has `.git` or, without it, the current folder, whatever `STRIP_FROM_PATH` says |
 | `accent` | Main color: `#0a7f5a`, or a CSS color function such as `oklch(0.5 0.1 158)` |
 | `links` | Extra links: a list of `{ "label", "href" }`. `href` is a full address, `mailto:` or a path that starts with `/`, which counts from the root of the server and not from `base` |
 
@@ -88,3 +94,9 @@ It goes next to the `Doxyfile`. An unknown key or a wrong value is an error.
 | `The output folder /dist is not writable` | Docker created `dist` as root: remove it and run `mkdir -p dist` |
 | `Doxygen found nothing to document` | Check `INPUT`, `FILE_PATTERNS`, `RECURSIVE` and the folder that relative paths start from |
 | `Doxygen reported the problems above…` | Fix them, or pass `--allow-warnings` |
+| `… was stopped, probably for lack of memory`, or exit code 137 without a message | Give Docker more memory, or leave out `--memory` and `--tmpfs` |
+
+## What Doxygen does not say
+
+- Links to other projects through `TAGFILES` are not made: the names stay as text.
+- The `where` constraints of C# are only in the source code, because the XML does not have them.

@@ -17,7 +17,7 @@ El análisis lo sigue haciendo Doxygen. ModXigen lo ejecuta sin modificarlo, lee
 Necesitas Docker. No hay una imagen publicada: se construye una vez.
 
 ```sh
-git clone https://github.com/DanielChicoUGR/Modxigen.git
+git clone --branch main https://github.com/DanielChicoUGR/Modxigen.git
 docker build -t modxigen Modxigen
 ```
 
@@ -33,30 +33,33 @@ El sitio queda en `dist/`. Hay que servirlo por HTTP, por ejemplo con `python3 -
 El proyecto se monta en solo lectura. Los archivos de `dist/` son tuyos, no de root. ModXigen solo sustituye archivos que
 haya escrito él: si en `dist/` hay otros que estorban, se detiene y dice cuáles.
 
-## Como submódulo de git
+## En tu construcción
 
-Así la versión de ModXigen queda fijada en tu repositorio:
-
-```sh
-git submodule add https://github.com/DanielChicoUGR/Modxigen.git third_party/modxigen
-docker build -t modxigen third_party/modxigen
-```
-
-Se puede llamar desde cualquier script de construcción. Por ejemplo, un `Makefile`:
+Fija la versión con un commit de ModXigen, por ejemplo en un `Makefile`:
 
 ```make
+MODXIGEN_COMMIT := <commit>
+
+third_party/modxigen:
+	git clone --branch main https://github.com/DanielChicoUGR/Modxigen.git $@
+	git -C $@ checkout $(MODXIGEN_COMMIT)
+
 .PHONY: docs
-docs:
+docs: third_party/modxigen
 	docker build -q -t modxigen third_party/modxigen
 	mkdir -p dist
 	docker run --rm -v "$(CURDIR):/src:ro" -v "$(CURDIR)/dist:/dist" modxigen
 ```
 
-Si tu `Doxyfile` tiene `INPUT = .`, añade `third_party` a `EXCLUDE`; si no, también se documentará ModXigen.
+Para cambiar de versión, cambia el commit y borra la carpeta. Añade `third_party/modxigen` a tu `.gitignore`. Si tu
+`Doxyfile` tiene `INPUT = .`, añade `third_party` a `EXCLUDE`; si no, también se documentará ModXigen.
+
+También puede ser un submódulo de git (`git submodule add -b main …`), pero solo de un repositorio que use SHA-256 como
+este, creado con `git init --object-format=sha256`. En uno SHA-1, que es lo habitual, git se niega a añadirlo.
 
 ## En integración continua
 
-GitHub Pages, con ModXigen como submódulo y *Settings → Pages → Source* en *GitHub Actions*:
+GitHub Pages, con *Settings → Pages → Source* en *GitHub Actions*:
 
 ```yaml
 name: Documentation
@@ -75,9 +78,10 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: true
-      - run: docker build -t modxigen third_party/modxigen
+      - run: |
+          git clone --branch main https://github.com/DanielChicoUGR/Modxigen.git /tmp/modxigen
+          git -C /tmp/modxigen checkout <commit>
+          docker build -t modxigen /tmp/modxigen
       - run: |
           mkdir -p dist
           docker run --rm -v "$PWD:/src:ro" -v "$PWD/dist:/dist" modxigen \

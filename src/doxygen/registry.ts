@@ -3,9 +3,9 @@
  * its destination already has a URL no matter which file it is in.
  */
 import type { CompoundKind, Id } from '../model/types';
-import { Paths } from './files';
+import { Paths, type Options } from './files';
 import { memberKind } from './members';
-import { anchorName, readableName, separatorOf, splitScopes } from './names';
+import { anchorName, readableName, separatorOf, splitScopes, withoutMarkup } from './names';
 import { memberAnchor, PageIds, slug, UrlTree } from './urls';
 import type { Words } from './words';
 import { child, children, elements, field, isEl, textOf, type El } from './xml';
@@ -44,7 +44,7 @@ export interface MemberEntry {
 /** What a member is searched by when only its id is left: "classtempo_1_1Scheduler_1a2efa…" belongs to "classtempo_1_1Scheduler". */
 const ownerInId = (id: Id): Id => id.replace(/_1[a-z]{1,2}[0-9a-f]{32,}$/, '');
 
-const API = new Set<CompoundKind>([
+export const API = new Set<CompoundKind>([
   'class', 'struct', 'union', 'interface', 'concept', 'enum', 'exception', 'protocol', 'category', 'service', 'singleton',
   'module', 'type', 'namespace',
 ]);
@@ -59,13 +59,15 @@ export class Registry {
 
   private readonly tree = new UrlTree();
   private readonly byPath = new Map<string, Id>();
+  /** Headings by their address, also with the name that GitHub gives them. */
+  private readonly headings = new Map<string, Id>();
   private readonly elementIds = new Map<El, string>();
   private readonly aliases = new Map<Id, Id>();
 
-  constructor(compounds: El[], projectDir: string, projectName: string, private readonly words: Words) {
+  constructor(compounds: El[], projectDir: string, settings: Options, private readonly words: Words) {
     const locations = compounds.map((el) => child(el, 'location')?.attrs.file ?? '');
-    this.paths = new Paths(projectDir, locations);
-    for (const el of compounds) if (!isEmptyNamespace(el)) this.addEntry(el, projectName);
+    this.paths = new Paths(projectDir, locations, settings.list('STRIP_FROM_PATH'));
+    for (const el of compounds) if (!isEmptyNamespace(el)) this.addEntry(el, settings.text('PROJECT_NAME'));
     this.addUrls();
     this.addMembers();
     for (const entry of this.entries.values()) this.addAnchors(entry, entry.el);
@@ -80,7 +82,13 @@ export class Registry {
 
   idOf = (el: El): string | undefined => this.elementIds.get(el);
 
-  file = (path: string): Id | undefined => this.byPath.get(path.replace(/\/+$/, ''));
+  /** The file or page at a path, or a heading of it if there is one called like the fragment. */
+  file = (path: string, fragment?: string): Id | undefined => {
+    const id = this.byPath.get(path.replace(/\/+$/, ''));
+    return (id && fragment && this.headings.get(`${this.urls[id]}#${slug(fragment)}`)) || id;
+  };
+
+  inRepository = (path: string, link: string): string | undefined => this.paths.inRepository(path, link);
 
   private addEntry(el: El, projectName: string): void {
     const id = el.attrs.id ?? '';
@@ -92,17 +100,20 @@ export class Registry {
     const file = child(el, 'location')?.attrs.file;
     const written = file && !file.startsWith('[') ? this.paths.shown(file) : undefined;
     const path = kind === 'dir' ? (written ?? this.paths.shown(raw)) : written;
-    const title = field(el, 'title');
+    const title = withoutMarkup(field(el, 'title') ?? '');
 
     let name = raw;
-    let label = title ?? raw;
+    let label = title || raw;
     if (kind === 'file' || kind === 'dir') {
       name = path ?? raw;
       label = name.slice(name.lastIndexOf('/') + 1);
     } else if (API.has(kind)) {
       const readable = readableName(raw, separator, this.words.anonymous);
-      name = readable.full;
-      label = readable.last;
+      // Doxygen counts the parameters of a generic class of C# in its name, and does not write them.
+      const types = /-\d+-g$/.test(raw) ? children(child(el, 'templateparamlist'), 'param').map((param) => field(param, 'type')) : [];
+      const generic = types.length ? `<${types.join(', ')}>` : '';
+      name = readable.full + generic;
+      label = readable.last + generic;
     } else if (declared === 'requirements') label = this.words.requirements;
     else if (id === 'indexpage' && (!title || title === 'index')) label = projectName;
 
@@ -208,6 +219,10 @@ export class Registry {
         if (id && !(id in this.urls)) {
           this.urls[id] = `${entry.url}#${chosen}`;
           this.names[id] = title || entry.title;
+          for (const name of [chosen, slug(title)]) {
+            const url = `${entry.url}#${name}`;
+            if (!this.headings.has(url)) this.headings.set(url, id);
+          }
         }
       }
       for (const kid of el.kids) if (isEl(kid) && kid.name !== 'programlisting') visit(kid);
@@ -259,6 +274,7 @@ function isEmptyNamespace(el: El): boolean {
 
 /** Whether a page is a whole Markdown file, and not a \page inside a source file. */
 function isWholeFile(page: El): boolean {
+  if (page.attrs.id === 'indexpage' || page.attrs.id?.startsWith('md_')) return true;
   return Array.from(leadingAnchors(page)).some((anchor) => anchorName(anchor.attrs.id ?? '').startsWith('md_'));
 }
 

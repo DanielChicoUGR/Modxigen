@@ -56,8 +56,9 @@ function push(spans: CodeSpan[], s: string, k?: TokenClass, ref?: Id): void {
   else spans.push({ s, ...(k && s.trim() ? { k } : {}), ...(ref ? { ref } : {}) });
 }
 
-export function codeLines(listing: El, resolve: Resolve): CodeLine[] {
-  return children(listing, 'codeline').map((line) => {
+/** `lines` are the `<codeline>` of a listing. */
+export function codeLines(lines: El[], resolve: Resolve): CodeLine[] {
+  return lines.map((line) => {
     const spans: CodeSpan[] = [];
     for (const highlight of children(line, 'highlight')) {
       const token = TOKENS[highlight.attrs.class ?? ''];
@@ -65,8 +66,7 @@ export function codeLines(listing: El, resolve: Resolve): CodeLine[] {
         push(spans, textOf(kid), token, isEl(kid) && kid.name === 'ref' ? resolve(kid.attrs.refid) : undefined);
       }
     }
-    const def = resolve(line.attrs.refid);
-    return { ...(line.attrs.lineno ? { n: Number(line.attrs.lineno) } : {}), ...(def ? { def } : {}), spans };
+    return { ...(line.attrs.lineno ? { n: Number(line.attrs.lineno) } : {}), spans };
   });
 }
 
@@ -74,7 +74,7 @@ export interface Snippet { lang: string; highlighted: boolean; lines: CodeLine[]
 
 /** A listing inside the documentation. `fallback` is the language of the file the comment is in. */
 export function snippet(listing: El, fallback: string, resolve: Resolve): Snippet {
-  const lines = codeLines(listing, resolve);
+  const lines = codeLines(children(listing, 'codeline'), resolve);
   const colored = lines.some((line) => line.spans.some((span) => span.k || span.ref));
   let lang = listing.attrs.filename ? languageOf(`x${listing.attrs.filename}`) : fallback;
   if (lang === 'text' && colored) lang = 'cpp';
@@ -105,7 +105,7 @@ export function textLines(nodes: Node[], resolve: Resolve): CodeLine[] {
 /** The constraint of a concept: highlighted if Doxygen split it in parts, plain otherwise. */
 export function conceptLines(compound: El, resolve: Resolve): CodeLine[] | undefined {
   const listings = children(child(compound, 'conceptparts'), 'codepart').flatMap((part) => children(part, 'programlisting'));
-  if (listings.length) return listings.flatMap((listing) => codeLines(listing, resolve));
+  if (listings.length) return codeLines(listings.flatMap((listing) => children(listing, 'codeline')), resolve);
   const initializer = child(compound, 'initializer');
   return initializer && textLines(initializer.kids, resolve);
 }

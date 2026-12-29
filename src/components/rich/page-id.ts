@@ -11,6 +11,3 @@ export function pageId(page: object, prefix: string): string {
   counts.set(prefix, n);
   return `${prefix}--${n}`;
 }
-
-/** True the first time it is asked on a page, for parts that all the uses of a component share. */
-export const isFirst = (page: object, what: string): boolean => pageId(page, what).endsWith('--1');

@@ -1,5 +1,6 @@
 /** Readable, stable and unique URLs and anchors. */
-import { isAnonymous, splitScopes } from './names';
+import { createHash } from 'node:crypto';
+import { hiddenIn, isAnonymous, splitScopes } from './names';
 
 const stripAccents = (text: string): string =>
   text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');
@@ -12,10 +13,18 @@ export const slug = (text: string): string =>
 const segment = (text: string): string =>
   stripAccents(text).replace(/[^\p{L}\p{N}_.-]+/gu, '-').replace(/^[-.]+|-+$/g, '') || 'x';
 
+/** No disk takes names of more than 255 bytes. Long ones keep their start, and a hash tells them apart. */
+function fitting(name: string): string {
+  const bytes = Buffer.from(name);
+  if (bytes.length <= 120) return name;
+  const start = bytes.subarray(0, 110).toString().replace(/[\uFFFD-]+$/, '');
+  return `${start}-${createHash('sha256').update(name).digest('hex').slice(0, 8)}`;
+}
+
 /** "RingBuffer< T *, 0 >" becomes "RingBuffer-T-ptr-0". */
 function scopeSegment(part: string): string {
-  const hidden = /^anonymous_namespace\{(.*)\}$/.exec(part);
-  if (hidden) return segment(`anonymous-${hidden[1]}`);
+  const hidden = hiddenIn(part);
+  if (hidden) return segment(`anonymous-${hidden}`);
   if (isAnonymous(part)) return 'anonymous';
   return segment(part.replace(/\*/g, ' ptr ').replace(/&&/g, ' rref ').replace(/&/g, ' ref '));
 }
@@ -33,7 +42,7 @@ export class UrlTree {
     if (known) return known;
     const candidates = hint ? [name, `${name}-${hint}`] : [name];
     for (let n = 0; ; n++) {
-      const url = `${parent}${candidates[n] ?? `${name}-${n - candidates.length + 2}`}/`;
+      const url = `${parent}${fitting(candidates[n] ?? `${name}-${n - candidates.length + 2}`)}/`;
       const folded = url.toLowerCase();
       if (this.owners.has(folded)) continue;
       this.owners.set(folded, key);

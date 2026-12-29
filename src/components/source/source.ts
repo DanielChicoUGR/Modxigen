@@ -5,12 +5,15 @@ const root = document.documentElement;
 const code = document.getElementById('source--code')!;
 const selection = document.querySelector<HTMLElement>('[data-selection]')!;
 const selectionText = selection.querySelector('[data-selection-text]')!;
+const extend = selection.querySelector<HTMLButtonElement>('[data-extend]')!;
 const comments = document.querySelector<HTMLInputElement>('[data-comments]');
 
 // ---------- Marked lines ----------
 
 interface Range { from: number; to: number }
 let marked: Range | undefined;
+/** The address that this script has just put, for lines that the reader is already looking at. */
+let placed = '';
 
 function fromAddress(): Range | undefined {
   const found = /^#L(\d+)(?:-L?(\d+))?$/.exec(location.hash);
@@ -41,8 +44,10 @@ function mark() {
 
 addEventListener('hashchange', () => {
   mark();
+  const isOwn = location.hash === placed;
+  placed = '';
   // The browser finds "#L42" by itself, but no element is called "L10-L20".
-  if (marked && marked.from !== marked.to) document.getElementById(`L${marked.from}`)?.scrollIntoView();
+  if (!isOwn && marked && marked.from !== marked.to) document.getElementById(`L${marked.from}`)?.scrollIntoView();
 });
 
 code.addEventListener('click', (event) => {
@@ -50,16 +55,43 @@ code.addEventListener('click', (event) => {
   if (!number || event.ctrlKey || event.metaKey || event.button !== 0) return;
   event.preventDefault();
   const line = Number(number.dataset.n);
-  const start = event.shiftKey && marked ? marked.from : line;
+  const start = (event.shiftKey || extend.ariaPressed === 'true') && marked ? marked.from : line;
   const [from, to] = start < line ? [start, line] : [line, start];
+  extend.ariaPressed = 'false';
   // The reader is already looking at the line: changing the address must not move the page.
   const { scrollX, scrollY } = window;
-  location.replace(from === to ? `#L${from}` : `#L${from}-L${to}`);
+  placed = from === to ? `#L${from}` : `#L${from}-L${to}`;
+  location.replace(placed);
   scrollTo(scrollX, scrollY);
+  stopAt(number);
+  number.focus({ preventScroll: true });
   if (event.shiftKey) getSelection()?.removeAllRanges();
 });
 
-selection.querySelector('button')!.addEventListener('click', () => {
+// Tab stops at one number only, and the arrows move from there: a stop on each would bury the rest of the page.
+let stop: HTMLElement | undefined;
+const isShown = (line: Element): boolean => (line as HTMLElement).offsetParent !== null;
+
+function stopAt(number: HTMLElement | null | undefined) {
+  if (!number) return;
+  if (stop) stop.tabIndex = -1;
+  stop = number;
+  stop.tabIndex = 0;
+}
+
+code.addEventListener('keydown', (event) => {
+  const step = event.key === 'ArrowDown' ? 'nextElementSibling' : event.key === 'ArrowUp' ? 'previousElementSibling' : undefined;
+  if (!step || event.target !== stop) return;
+  event.preventDefault();
+  let line = stop!.parentElement![step];
+  while (line && !isShown(line)) line = line[step];
+  stopAt(line?.querySelector<HTMLElement>('.line-number'));
+  stop!.focus();
+});
+
+extend.addEventListener('click', () => { extend.ariaPressed = String(extend.ariaPressed !== 'true'); });
+
+selection.querySelector('[data-clear]')!.addEventListener('click', () => {
   const { scrollX, scrollY } = window;
   location.replace('#');
   history.replaceState(null, '', location.pathname + location.search);
@@ -81,9 +113,11 @@ if (comments) {
       if (comments.checked) localStorage.removeItem('modxigen-doc-comments');
       else localStorage.setItem('modxigen-doc-comments', 'hidden');
     } catch { /* Storage is blocked: the choice lasts for this page. */ }
+    if (stop && !isShown(stop.parentElement!)) stopAt(anchor?.querySelector<HTMLElement>('.line-number'));
     if (anchor && before < innerHeight && scrollY > 0) scrollBy(0, anchor.getBoundingClientRect().top - before);
   });
 }
 
 mark();
+stopAt([...code.children].find((line) => (marked ? line.id === `L${marked.from}` : isShown(line)))?.querySelector<HTMLElement>('.line-number'));
 if (marked && marked.from !== marked.to) document.getElementById(`L${marked.from}`)?.scrollIntoView();

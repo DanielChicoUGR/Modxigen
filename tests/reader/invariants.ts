@@ -147,12 +147,12 @@ export function invariants(project: () => Project): void {
     walk([site.compounds, site.sources], (object) => {
       if (object.t === 'ref') check(object.id);
       check(object.ref);
-      check(object.def);
       for (const list of ['reimplements', 'reimplementedBy', 'references', 'referencedBy', 'bases', 'derived', 'includes', 'includedBy', 'nodes']) {
         const items = object[list];
         if (Array.isArray(items)) items.forEach((item) => check(typeof item === 'string' ? item : item.id));
       }
     });
+    for (const source of Object.values(site.sources)) source.defines.forEach(({ id }) => check(id));
     for (const compound of Object.values(site.compounds)) Object.values(compound.inner).flat().forEach((id) => {
       if (!(id in site.compounds)) missing.add(id);
     });

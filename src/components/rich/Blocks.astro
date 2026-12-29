@@ -44,7 +44,7 @@ const headingHtml = (block: Extract<Block, { t: 'heading' }>): string => {
       return (
         <List start={block.start}>
           {block.items.map((item) => (
-            <li>{item.checked !== undefined && <input type="checkbox" checked={item.checked} disabled />}<Self blocks={item.body} under={under} /></li>
+            <li>{item.checked !== undefined && <input type="checkbox" checked={item.checked} disabled aria-label={item.body[0]?.t === 'para' ? plainText(item.body[0].c) : undefined} />}<Self blocks={item.body} under={under} /></li>
           ))}
         </List>
       );

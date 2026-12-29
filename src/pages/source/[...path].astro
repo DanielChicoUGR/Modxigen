@@ -23,7 +23,7 @@ const docs = compound(file.id);
 const folder = file.path.slice(0, file.path.lastIndexOf('/') + 1);
 const crumbs: Crumb[] = fileCrumbs(file.path);
 const outline = definitions(file).map((d) => ({ id: `L${d.line}`, text: d.label, level: Math.min(d.depth + 2, 4), code: true }));
-const online = repositoryUrl(file.path);
+const online = repositoryUrl(docs);
 ---
 <Page title={`${file.path} · ${t('code.source')}`} description={t('source.description', { path: file.path, project: site.project.name })} section="source" current={file.url} crumbs={crumbs} outline={outline} indexed={false}>
   <header class="page-head">

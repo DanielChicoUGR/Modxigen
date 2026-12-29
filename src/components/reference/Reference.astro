@@ -63,7 +63,7 @@ const hasFacts = hasSections({ ...doc, pre: [], post: [], invariant: [] });
   {(hasText || hasFacts) && (
     <div class="about">
       {hasText && <div class="prose prose-wide" id="page--description"><Blocks blocks={doc.body} under={2} /></div>}
-      {hasFacts && <DocSections doc={doc} under={2} contract={false} />}
+      {hasFacts && <DocSections doc={doc} under={1} contract={false} />}
     </div>
   )}
 

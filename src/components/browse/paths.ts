@@ -19,5 +19,5 @@ export function fileCrumbs(path: string): Crumb[] {
   ];
 }
 
-export const repositoryUrl = (path: string): string | undefined =>
-  inRepository(path.split('/').map(encodeURIComponent).join('/'));
+export const repositoryUrl = (file: Compound | undefined): string | undefined =>
+  file?.inRepository && inRepository(file.inRepository.split('/').map(encodeURIComponent).join('/'));

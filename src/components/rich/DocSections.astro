@@ -11,8 +11,8 @@ import Contract from './Contract.astro';
 import ParamList from './ParamList.astro';
 import { inlineHtml } from './html';
 
-interface Props { doc: Doc; under?: number; contract?: boolean }
-const { doc, under = 2, contract = true } = Astro.props;
+interface Props { doc: Doc; under: number; contract?: boolean }
+const { doc, under, contract = true } = Astro.props;
 const Heading = `h${Math.min(6, under + 1)}` as 'h4';
 const { tparams, params, returns, retvals, throws, see, since, other } = doc;
 const lists = [

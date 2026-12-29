@@ -39,6 +39,8 @@ for (const [id, wide] of [['site-nav', '(width >= 64rem)'], ['page-outline', '(w
   if (!drawer) continue;
   const close = () => { if (drawer.matches(':popover-open')) drawer.hidePopover(); };
   drawer.addEventListener('click', (event) => { if ((event.target as Element).closest('a')) close(); });
+  // It covers the page, also the button that opens it: what has the focus cannot be behind.
+  drawer.addEventListener('focusout', ({ relatedTarget }) => { if (relatedTarget && !drawer.contains(relatedTarget as Node)) close(); });
   // An open drawer has to go back to its column when the window grows.
   matchMedia(wide).addEventListener('change', close);
 }

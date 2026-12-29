@@ -147,9 +147,15 @@ async function update() {
   clearTimeout(waiting);
   if (mine !== turn || (!found && !failed)) return;
 
-  const known = new Set(hits.slice(0, NAMES_WITH_TEXT).map((hit) => new URL(hit.url, location.href).pathname));
-  // A page that is already above by its name does not need a second line, unless the match is in one of its sections.
-  const pages = (found ?? []).filter((hit) => hit.section || !known.has(new URL(hit.url, location.href).pathname)).slice(0, PAGES);
+  const known = new Set(hits.slice(0, NAMES_WITH_TEXT).flatMap((hit) => {
+    const { href, pathname } = new URL(hit.url, location.href);
+    return [href, pathname];
+  }));
+  // A page that is already above by its name does not need a second line, unless the match is in another of its sections.
+  const pages = (found ?? []).filter((hit) => {
+    const { href, pathname } = new URL(hit.url, location.href);
+    return !known.has(hit.section ? href : pathname);
+  }).slice(0, PAGES);
   show(drawNames(pages.length > 0 ? NAMES_WITH_TEXT : NAMES), pages.map(textOption));
 
   const total = options.length;

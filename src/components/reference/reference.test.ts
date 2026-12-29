@@ -59,6 +59,23 @@ describe('declarations', () => {
     expect(lines({ kind: 'typedef', name: 'Id', type: [text('unsigned')] })).toEqual(['using Id = unsigned']);
   });
 
+  test('a pointer to a function has its name inside, as a parameter and as a result', () => {
+    const done = { type: [text('void(*')], name: 'done', after: [text(')(int)')] };
+    expect(lines({ name: 'wait', type: [text('void')], params: [done] })).toEqual(['void wait(void(*done)(int))']);
+    expect(lines({ kind: 'variable', name: 'previous', type: [text('void(*)(int)')], suffix: '(int signal)' })).toEqual(['void(*previous(int signal))(int)']);
+  });
+
+  test('blanks go away in types and stay in values', () => {
+    expect(lines({ name: 'f', type: [text('std::enable_if_t<A && B, T *const &>')] })).toEqual(['std::enable_if_t<A && B, T*const&> f()']);
+    expect(lines({ kind: 'variable', name: 'kSalt', type: [text('const char *')], initializer: [text('= "salt & pepper" + 2 * 3')] }))
+      .toEqual(['const char* kSalt = "salt & pepper" + 2 * 3']);
+  });
+
+  test('a class that is a friend has no arguments', () => {
+    expect(lines({ kind: 'friend', name: 'Store', type: [text('class')] })).toEqual(['friend class Store']);
+    expect(lines({ kind: 'friend', name: 'swap', type: [text('void')] })).toEqual(['friend void swap()']);
+  });
+
   test('macros, enumerations and properties are written their own way', () => {
     expect(lines({ kind: 'define', name: 'MAX', params: [{ type: [], name: 'a' }, { type: [], name: 'b' }] })).toEqual(['#define MAX(a, b)']);
     expect(lines({ kind: 'enum', name: 'Mode', type: [text('char')], strong: true })).toEqual(['enum class Mode : char']);

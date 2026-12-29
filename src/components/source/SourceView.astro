@@ -19,7 +19,8 @@ const name = file.path.split('/').at(-1)!;
   <span class="source-name">{name}</span>
   <span class="source-selection" data-selection data-one={t('rel.line', { n: '{n}' })} data-many={t('source.range')} title={t('source.rangeHint')} hidden>
     <span data-selection-text role="status"></span>
-    <button type="button" class="icon-button" aria-label={t('source.clearSelection')}><Icon name="close" size={14} /></button>
+    <button type="button" class="icon-button" aria-label={t('source.extend')} title={t('source.extend')} aria-pressed="false" data-extend><Icon name="extend" size={14} /></button>
+    <button type="button" class="icon-button" aria-label={t('source.clearSelection')} data-clear><Icon name="close" size={14} /></button>
   </span>
   {hasDocs && <label class="source-switch" data-needs-js><input type="checkbox" data-comments checked /> <span class="wide">{t('source.docComments')}</span><span class="narrow">{t('source.docComments.short')}</span></label>}
   <CopyButton from="source--code" />
@@ -45,10 +46,14 @@ const name = file.path.split('/').at(-1)!;
   .source-name { min-width: 0; margin-right: auto; overflow: hidden; font-family: var(--mono); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
   .source-selection { display: inline-flex; align-items: center; padding-left: var(--s3); background: var(--mark); border-radius: var(--radius); white-space: nowrap; }
   .source-selection .icon-button { width: 2rem; height: 2rem; min-width: 0; min-height: 0; }
+  .source-selection [aria-pressed='true'] { background: var(--fill); color: var(--on-fill); }
   .source-switch { display: inline-flex; align-items: center; gap: var(--s2); min-height: 2.75rem; cursor: pointer; }
   .source-switch input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--fill); }
   .narrow { display: none; }
-  @media (width < 48rem) { .narrow { display: inline; } .wide { display: none; } }
+  @media (width < 48rem) {
+    .narrow { display: inline; }
+    .wide, .source-selection:not([hidden]) ~ .source-switch { display: none; }
+  }
   .listing-box { padding-right: 0; }
 
   .source-preview { max-width: min(30rem, 100vw - 2rem); margin: 0; inset: auto; padding: var(--s3) var(--s4); border: 1px solid var(--edge); border-radius: var(--radius); background: var(--raised); color: var(--ink); box-shadow: var(--shadow); font-size: var(--text-sm); line-height: 1.5; }
@@ -62,6 +67,7 @@ const name = file.path.split('/').at(-1)!;
     content: ''; width: 0.75rem; height: 0.75rem; background: currentColor;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3 2.25h7.25L13 5v8.75H3ZM5.5 6.5h5M5.5 9h5M5.5 11.5h3'/%3E%3C/svg%3E") center / contain no-repeat;
   }
+  @media (forced-colors: active) { .listing .line-doc::before { background: LinkText; } }
   /* Documentation steps back: it is on the reference pages. Comments about the code keep their weight. */
   .listing .is-doc { color: var(--ink-3); font-weight: 350; }
 

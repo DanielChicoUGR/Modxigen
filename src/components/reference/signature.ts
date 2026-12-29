@@ -34,13 +34,16 @@ export function tokens(text: string, names: 'type' | 'plain' = 'type'): string {
     });
 }
 
-/** "T &" is written "T&": the space only separates words in Doxygen's output. */
-const tight = (text: string): string => text.replace(/\s+(?=[*&])/g, '');
+/** "T &" is written "T&": the space only separates words in Doxygen's output. In "A && B" it is of the author. */
+const tight = (type: string): string => type.replace(/\s+(?=[*&]+(?:(?:const|volatile|restrict)\b|(?![*&]|\s*[\w(!:])))/g, '');
 
-/** A type or a value with its links. */
+/** A type or, with `names` as "plain", a value, with its links. */
 export function linked(inlines: Inline[], names: 'type' | 'plain' = 'type'): string {
-  return inlines.map((inline) => {
-    if (inline.t === 'text') return tokens(tight(inline.v), names);
+  return inlines.map((inline, i) => {
+    if (inline.t === 'text') {
+      const isBeforeLink = i < inlines.length - 1;
+      return tokens(names === 'plain' ? inline.v : tight(isBeforeLink ? `${inline.v}_` : inline.v).slice(0, isBeforeLink ? -1 : undefined), names);
+    }
     if (inline.t !== 'ref') return tokens(plainText([inline]), names);
     const url = urlOf(inline.id);
     const text = escapeHtml(plainText(inline.c));
@@ -48,7 +51,7 @@ export function linked(inlines: Inline[], names: 'type' | 'plain' = 'type'): str
   }).join('');
 }
 
-const lengthOf = (inlines: Inline[] | undefined): number => (inlines ? tight(plainText(inlines)).length : 0);
+const lengthOf = (inlines: Inline[] | undefined): number => (inlines ? plainText(inlines).length : 0);
 
 /** Space between a type and the name it declares. None in "void(*callback)". */
 function gap(type: Inline[]): string {
@@ -57,28 +60,38 @@ function gap(type: Inline[]): string {
 }
 
 function paramHtml(param: Param): string {
-  const { type, name, array = '', default: value } = param;
-  return linked(type) + (name ? gap(type) + escapeHtml(name) : '') + escapeHtml(array)
+  const { type, name, after = [], default: value } = param;
+  return linked(type) + (name ? gap(type) + escapeHtml(name) : '') + linked(after)
     + (value ? ` = ${linked(value, 'plain')}` : '');
 }
 const paramLength = (param: Param): number =>
-  lengthOf(param.type) + param.name.length + (param.array?.length ?? 0) + 1 + (param.default ? lengthOf(param.default) + 3 : 0) + 2;
+  typeText(param.type).length + param.name.length + lengthOf(param.after) + 1 + (param.default ? lengthOf(param.default) + 3 : 0) + 2;
 
 /** Short form for an index: names and types without links, because the name already is one. */
 export const paramsText = (params: Param[]): string => `(${params.map((p) => {
   const type = tight(plainText(p.type));
-  return `${type}${p.name ? gap(p.type) + p.name : ''}${p.array ?? ''}`;
+  return `${type}${p.name ? gap(p.type) + p.name : ''}${typeText(p.after ?? [])}`;
 }).join(', ')})`;
 
 export const typeText = (type: Inline[]): string => tight(plainText(type)).trim();
 
+/** "void(*" and ")(int)": what a function that returns a pointer to a function has at each side of its name and arguments. */
+function returned({ type, suffix }: Member): [string, string] | undefined {
+  const parts = suffix.startsWith('(') && /^(.*?\([^()]*[*&])(\).*)$/s.exec(typeText(type));
+  return parts ? [parts[1]!, parts[2]!] : undefined;
+}
+
 /** Type of a variable with what is written after its name: "int[4]", "void(*)(int)". */
-export const fullType = (member: Member): string => typeText(member.type) + (/^[[)]/.test(member.suffix) ? member.suffix : '');
+export function fullType(member: Member): string {
+  const parts = returned(member);
+  if (parts) return parts[0] + member.suffix + parts[1];
+  return typeText(member.type) + (/^[[()]/.test(member.suffix) ? member.suffix : '');
+}
 
 function templateLines(template: Param[] | undefined, requires?: Inline[]): string[] {
   if (!template) return [];
   const lines = [`${span('keyword', 'template')} &lt;${template.map(paramHtml).join(', ')}&gt;`];
-  if (requires) lines.push(`${span('keyword', 'requires')} ${linked(requires)}`);
+  if (requires) lines.push(`${span('keyword', 'requires')} ${linked(requires, 'plain')}`);
   return lines;
 }
 
@@ -120,13 +133,17 @@ export function memberSignature(member: Member): string[] {
   const attributes = before.includes('nodiscard') ? '[[nodiscard]] ' : '';
   // Accessors of a C# property go after its name.
   const accessors = kind === 'property' ? before.filter((word) => /\b(get|set|init)$/.test(word)) : [];
-  const words = before.filter((word) => !['nodiscard', 'final', 'mutable'].includes(word) && !accessors.includes(word));
+  const words = before.filter((word) => !['nodiscard', 'mutable'].includes(word) && !accessors.includes(word)
+    // C++ writes it at the end, Java and C# at the start.
+    && !(word === 'final' && /\bfinal\b/.test(suffix)));
   if (before.includes('mutable')) words.push('mutable');
   if (kind === 'friend') words.unshift('friend');
   const typeHtml = linked(type);
   const head = attributes + words.map((word) => `${span('keyword', word)} `).join('') + typeHtml + (typeHtml ? gap(type) : '') + nameHtml(shownName);
   const ending = modifiers.filter((word) => ENDINGS.test(word)).map((word) => ` ${tokens(word, 'plain')}`).join('');
-  const isCallable = params.length > 0 || kind === 'function' || kind === 'signal' || kind === 'slot' || (kind === 'friend' && type.length > 0);
+  const isCallable = params.length > 0 || kind === 'function' || kind === 'signal' || kind === 'slot' || (kind === 'friend' && !/^(class|struct|union)?$/.test(typeText(type)));
+  const parts = returned(member);
+  if (parts) return [...lines, `${attributes}${words.map((word) => `${span('keyword', word)} `).join('')}${tokens(parts[0])}${nameHtml(shownName)}${tokens(suffix)}${tokens(parts[1])}`];
   if (!isCallable) {
     const value = shortValue(member);
     // Bits of a field are written after a space, an array is not.
@@ -134,8 +151,8 @@ export function memberSignature(member: Member): string[] {
       + (accessors.length > 0 ? ` { ${accessors.map((word) => `${tokens(word, 'plain')};`).join(' ')} }` : '')];
   }
 
-  const tail = `)${suffix ? ` ${tokens(suffix)}` : ''}${ending}`;
-  const length = attributes.length + words.join(' ').length + lengthOf(type) + shownName.length + suffix.length
+  const tail = `)${suffix && !suffix.startsWith(')') ? ' ' : ''}${tokens(suffix)}${ending}`;
+  const length = attributes.length + words.join(' ').length + typeText(type).length + shownName.length + suffix.length
     + params.reduce((sum, param) => sum + paramLength(param), 0) + 6;
   if (length <= LINE || params.length === 0) return [...lines, `${head}(${params.map(paramHtml).join(', ')}${tail}`];
   return [

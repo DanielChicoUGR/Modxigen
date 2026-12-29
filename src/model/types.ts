@@ -16,7 +16,7 @@ export type Inline =
   | { t: 'code' | 'em' | 'strong' | 'del' | 'u' | 'sub' | 'sup' | 'small'; c: Inline[] }
   /** Link to something documented here. `id` is always a key of `Site.urls`; unresolved refs become plain text. */
   | { t: 'ref'; id: Id; c: Inline[] }
-  /** Web address or, for a file of the project that is not documented, its path without a leading "/": "scripts/run.sh". */
+  /** Web address or, for a file of the project that is not documented, its path in the repository, encoded: "scripts/run.sh". */
   | { t: 'link'; href: string; c: Inline[] }
   /** `caption` is the text the author wants to see under the image; `alt` repeats it if there is nothing better. */
   | { t: 'image'; src: string; alt: string; width?: string; height?: string; caption?: string }
@@ -63,8 +63,6 @@ export interface CodeSpan { s: string; k?: TokenClass; ref?: Id }
 export interface CodeLine {
   /** 1-based number in the original file; absent in documentation snippets. */
   n?: number;
-  /** The symbol defined on this line, if any: the gutter links to its documentation. */
-  def?: Id;
   spans: CodeSpan[];
 }
 
@@ -93,7 +91,7 @@ export interface ParamDoc { name: string; id?: Id; direction?: 'in' | 'out' | 'i
 
 // ---------- Entities ----------
 
-export interface Location { file: string; line: number; bodyFile?: string; bodyStart?: number; bodyEnd?: number }
+export interface Location { file: string; line: number; bodyFile?: string; bodyStart?: number }
 
 export type Access = 'public' | 'protected' | 'private' | 'package';
 
@@ -101,7 +99,8 @@ export type CompoundKind =
   | 'class' | 'struct' | 'union' | 'interface' | 'concept' | 'enum' | 'exception' | 'protocol' | 'category'
   | 'service' | 'singleton' | 'module' | 'type' | 'namespace' | 'file' | 'dir' | 'group' | 'page' | 'example';
 
-export interface Param { type: Inline[]; name: string; array?: string; default?: Inline[]; brief?: Inline[] }
+/** `after` is what a declaration has behind the name: "[4]", or ")(int)" when the type is "void(*". */
+export interface Param { type: Inline[]; name: string; after?: Inline[]; default?: Inline[]; brief?: Inline[] }
 
 export interface BaseRef { id?: Id; name: string; access: Access; virtual: boolean }
 
@@ -116,6 +115,8 @@ export interface Compound {
   language: string;
   doc: Doc;
   location?: Location;
+  /** Path of a file in the repository, which may not be the one that is shown. */
+  inRepository?: string;
   access: Access;
   /** "final", "abstract", "inline", "export"… */
   modifiers: string[];
@@ -140,7 +141,7 @@ export interface Compound {
 }
 
 export interface Section {
-  kind: 'functions' | 'variables' | 'types' | 'enums' | 'macros' | 'friends' | 'properties' | 'events' | 'signals' | 'slots' | 'custom';
+  kind: 'functions' | 'variables' | 'types' | 'enums' | 'macros' | 'friends' | 'related' | 'properties' | 'events' | 'signals' | 'slots' | 'custom';
   /** Only for author-made groups (@name); standard sections get a localized title in the UI. */
   title?: string;
   description?: Block[];
@@ -199,6 +200,8 @@ export interface SourceFile {
   url: string;
   language: string;
   lines: CodeLine[];
+  /** What is defined here, in order. A line can define several things: the first is the outermost. */
+  defines: { id: Id; line: number }[];
 }
 
 // ---------- The whole site ----------

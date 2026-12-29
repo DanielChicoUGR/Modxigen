@@ -80,6 +80,7 @@ export const es: Messages = {
   'section.enums': 'Enumeraciones',
   'section.macros': 'Macros',
   'section.friends': 'Amigas',
+  'section.related': 'Funciones relacionadas',
   'section.properties': 'Propiedades',
   'section.events': 'Eventos',
   'section.signals': 'Señales',
@@ -158,6 +159,7 @@ export const es: Messages = {
   'source.range': 'Líneas {from} a {to}',
   'source.rangeHint': 'Mantén Mayús y pulsa otro número para marcar varias líneas',
   'source.docComments.short': 'Comentarios',
+  'source.extend': 'Marcar hasta la próxima línea que elija',
   'source.clearSelection': 'Quitar la marca',
   'source.docComments': 'Comentarios de documentación',
 

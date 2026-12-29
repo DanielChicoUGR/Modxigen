@@ -16,10 +16,10 @@ namespace {
 /** Width of the column of times, enough for a day. */
 constexpr int kTimeWidth = 12;
 
-/** Beats written by this process, for the summary at exit. */
+/** What the summary at exit shows. */
 struct {
     std::size_t lines = 0;  ///< Lines written.
-} totals;
+} totals;                   ///< Beats written by this process.
 
 }  // namespace
 

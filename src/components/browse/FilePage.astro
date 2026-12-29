@@ -21,7 +21,7 @@ import { description } from './summary';
 interface Props { compound: Compound }
 const { compound: c } = Astro.props;
 const source = site.sources[c.id];
-const online = repositoryUrl(c.name);
+const online = repositoryUrl(c);
 const own = new Set(c.sections.flatMap((section) => section.members).map((member) => member.id));
 const defines = source ? definitions(source).filter((d) => d.depth === 0 && !own.has(d.id)) : [];
 // A page that only has its name is already found by that name.

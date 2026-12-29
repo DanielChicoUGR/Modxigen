@@ -122,7 +122,8 @@ describe('the demo project', () => {
     expect(kinds).toEqual([['warning', ''], ['attention', ''], ['important', ''], ['remark', ''], ['custom', 'Why not a heap?']]);
     const kindsOf = (item: Member | Compound): string[] => item.doc.body.flatMap((block) => (block.t === 'note' ? [block.kind] : []));
     expect(kindsOf(member('/api/tempo/SchedulerBase/#run_due'))).toEqual(['todo', 'bug']);
-    expect(kindsOf(member('/api/tempo/Scheduler/#spin'))).toEqual(['deprecated']);
+    // Doxygen 1.18 also writes the text of [[deprecated("…")]].
+    expect(new Set(kindsOf(member('/api/tempo/Scheduler/#spin')))).toEqual(new Set(['deprecated']));
     expect(kindsOf(page('/api/tempo/ManualClock/'))).toEqual(['test']);
     expect(kindsOf(page('/api/tempo/Scheduler/'))).toEqual(['custom']);
   });
@@ -256,7 +257,9 @@ describe('the demo project', () => {
     const source = Object.values(fixture.site.sources).find((item) => item.path === 'src/trace.cpp')!;
     expect(source.url).toBe('/source/src/trace.cpp/');
     const record = source.lines.find((line) => line.spans.some((span) => span.s === 'Trace::record'))!;
-    expect(record.def).toBe(member('/api/tempo/Trace/#record').id);
+    expect(source.defines).toContainEqual({ id: member('/api/tempo/Trace/#record').id, line: record.n! });
+    // @relatesalso gives it two entries.
+    expect(source.defines.filter(({ id }) => fixture.site.names[id]!.endsWith('longest_gap'))).toHaveLength(1);
     expect(record.n).toBe(26);
   });
 

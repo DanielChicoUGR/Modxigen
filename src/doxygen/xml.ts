@@ -1,5 +1,4 @@
 /** Doxygen XML as a small tree that keeps the order of mixed content, which is where the prose lives. */
-import { XMLParser } from 'fast-xml-parser';
 
 export interface El {
   name: string;
@@ -7,18 +6,6 @@ export interface El {
   kids: Node[];
 }
 export type Node = El | string;
-
-// Entities are decoded here, not by the library: it caps how many a document may hold, and a big source listing exceeds it.
-const parser = new XMLParser({
-  preserveOrder: true,
-  ignoreAttributes: false,
-  attributeNamePrefix: '',
-  trimValues: false,
-  parseTagValue: false,
-  parseAttributeValue: false,
-  processEntities: false,
-  cdataPropName: '#cdata',
-});
 
 const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
@@ -30,28 +17,59 @@ export function decode(text: string): string {
   });
 }
 
-type Raw = Record<string, any>;
+/** The end of an element, its start, CDATA, or something to skip: comments, declarations and processing instructions. */
+const TAG = /<(?:\/([\w:.-]+)\s*|([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)|!--[^]*?--|!\[CDATA\[([^]*?)\]\]|[?!][^>]*)>/g;
+const NOTHING = Object.freeze({}) as Record<string, string>;
 
-function convert(raw: Raw[]): Node[] {
-  const nodes: Node[] = [];
-  for (const item of raw) {
-    for (const key in item) {
-      if (key === ':@') continue;
-      if (key === '#text') nodes.push(decode(String(item[key])));
-      else if (key === '#cdata') nodes.push(item[key].map((part: Raw) => part['#text']).join(''));
-      else if (!key.startsWith('?')) {
-        const attrs: Record<string, string> = item[':@'] ?? {};
-        for (const name in attrs) attrs[name] = decode(attrs[name]!);
-        nodes.push({ name: key, attrs, kids: convert(item[key]) });
+/** Listings are most of the XML and are needed once: they stay as text until then, or a big project would not fit in memory. */
+class Listing implements El {
+  readonly name = 'programlisting';
+  constructor(readonly attrs: Record<string, string>, private readonly xml: string) {}
+  get kids(): Node[] { return parse(this.xml); }
+}
+
+function attributes(text: string): Record<string, string> {
+  if (!text) return NOTHING;
+  const attrs: Record<string, string> = {};
+  for (const [, name, value] of text.matchAll(/([\w:.-]+)\s*=\s*("[^"]*"|'[^']*')/g)) attrs[name!] = decode(value!.slice(1, -1));
+  return attrs;
+}
+
+function parse(xml: string): Node[] {
+  const top: Node[] = [];
+  const open: El[] = [];
+  let kids = top;
+  let at = 0;
+  TAG.lastIndex = 0;
+  for (let tag; (tag = TAG.exec(xml)); ) {
+    const [whole, end, start, attrs, isEmpty, raw] = tag;
+    if (tag.index > at) kids.push(decode(xml.slice(at, tag.index)));
+    at = tag.index + whole.length;
+    if (raw !== undefined) kids.push(raw);
+    else if (end !== undefined) {
+      open.pop();
+      kids = open[open.length - 1]?.kids ?? top;
+    } else if (start !== undefined) {
+      const close = start === 'programlisting' && !isEmpty ? xml.indexOf('</programlisting>', at) : -1;
+      if (close >= 0) {
+        kids.push(new Listing(attributes(attrs!), xml.slice(at, close)));
+        at = TAG.lastIndex = close + '</programlisting>'.length;
+        continue;
       }
+      const el: El = { name: start, attrs: attributes(attrs!), kids: [] };
+      kids.push(el);
+      if (isEmpty) continue;
+      open.push(el);
+      kids = el.kids;
     }
   }
-  return nodes;
+  if (at < xml.length) kids.push(decode(xml.slice(at)));
+  return top;
 }
 
 /** Root element of a document. */
 export function parseXml(xml: string): El {
-  const root = convert(parser.parse(xml)).find((node): node is El => typeof node !== 'string');
+  const root = parse(xml).find((node): node is El => typeof node !== 'string');
   if (!root) throw new Error('empty XML document');
   return root;
 }

@@ -20,8 +20,10 @@ export interface Links {
   resolve(refid: string | undefined): Id | undefined;
   /** The id of a heading or an anchor in its page. Undefined when it is not worth an element of its own. */
   idOf(el: El): string | undefined;
-  /** The documented file or page at a path of the project. */
-  file(path: string): Id | undefined;
+  /** The documented file or page at a path of the project, or the heading of it that a fragment names. */
+  file(path: string, fragment?: string): Id | undefined;
+  /** Path in the repository of what a file of the project links to. */
+  inRepository(path: string, link: string): string | undefined;
 }
 
 export interface Place {
@@ -275,11 +277,14 @@ export class Prose {
     const inside = mapInlines(this.pieces(el.kids, place, doc), unlink);
     if (!url) return inside;
     if (/^([a-z][a-z\d+.-]*:|\/|#)/i.test(url)) return wrap(inside, (c) => ({ t: 'link', href: url, c }));
-    const [path = '', hash] = url.split('#');
-    const target = posix.join(posix.dirname(place.file ?? ''), path);
-    const id = this.links.file(target) ?? this.links.file(posix.normalize(path));
+    const [path = '', fragment] = url.split('#').map(unescaped);
+    const file = place.file ?? '';
+    const id = this.links.file(posix.join(posix.dirname(file), path), fragment) ?? this.links.file(posix.normalize(path), fragment);
     if (id) return wrap(inside, (c) => ({ t: 'ref', id, c }));
-    return wrap(inside, (c) => ({ t: 'link', href: hash ? `${target}#${hash}` : target, c }));
+    const target = this.links.inRepository(file, path);
+    if (!target) return inside;
+    const href = target.split('/').map(encodeURIComponent).join('/') + (fragment ? `#${encodeURIComponent(fragment)}` : '');
+    return wrap(inside, (c) => ({ t: 'link', href, c }));
   }
 
   private image(el: El): Piece[] {
@@ -287,7 +292,7 @@ export class Prose {
     const caption = collapse(textOf(el) || el.attrs.caption || '').trim();
     const label = alt || caption;
     const remote = /^([a-z][a-z\d+.-]*:|\/\/)/i.test(name);
-    const file = remote ? undefined : this.assets.find(name, 'IMAGE_PATH');
+    const file = remote ? undefined : (this.assets.image(name) ?? this.assets.image(unescaped(name)));
     // Without the file, the text that describes it is all there is to show.
     if (!remote && !file) return [text(label || name)];
     const src = file ? `/assets/${this.assets.copy(file)}` : name;
@@ -387,7 +392,7 @@ export class Prose {
         name: names.map((name) => textOf(name).trim()).join(', '),
         ...(id ? { id } : {}),
         ...(direction === 'in' || direction === 'out' || direction === 'inout' ? { direction } : {}),
-        ...(types.length ? { type: tidy(types.flatMap((type) => [...this.inlines(type.kids, place), { t: 'text', v: ' ' } as const])) } : {}),
+        ...(types.length ? { type: tidy(types.flatMap((type, i) => [{ t: 'text', v: i ? ' | ' : '' } as const, ...this.inlines(type.kids, place)])) } : {}),
         body: description ? this.blocks(description, place, doc) : [],
       };
     });
@@ -411,6 +416,11 @@ export class Prose {
     const label: Inline[] = [{ t: 'text', v: field(el, 'xreftitle') ?? '' }];
     return [asBlock({ t: 'note', kind: 'custom', title: id ? [{ t: 'ref', id, c: label }] : label, body })];
   }
+}
+
+/** "my%20file.png" is how a path with blanks is written in Markdown. */
+function unescaped(path: string): string {
+  try { return decodeURIComponent(path); } catch { return path; }
 }
 
 const text = (v: string): Piece => ({ inline: { t: 'text', v } });

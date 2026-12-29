@@ -45,8 +45,13 @@
   }
   .line-doc:hover { background: var(--fill); color: var(--on-fill); }
 
-  /* It stops just above the line that the outline of the page reads at, a quarter of the way down. */
-  .line:is(:target, [data-marked]) { --line-ground: var(--mark); scroll-margin-top: max(0px, 24vh - var(--bar) - var(--s4)); }
+  /* It stops just above the line that the outline of the page reads at, a quarter of the way down, and never under the bar of the file. */
+  .line-number { scroll-margin-top: 2.75rem; }
+  .line:is(:target, [data-marked]) { --line-ground: var(--mark); scroll-margin-top: max(2.75rem, 24vh - var(--bar) - var(--s4)); }
+
+  @media (forced-colors: active) {
+    .line:is(:target, [data-marked]) > .line-number { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  }
 
   .listing-title { padding: var(--s2) var(--s4); background: var(--band-strong); font-size: var(--text-sm); }
   .listing-box:has(> .copy) .line { padding-right: 3rem; }

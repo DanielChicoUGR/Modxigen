@@ -2,14 +2,15 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
-import type { Block, Compound, Doc, Id, Inline, Location, Member, Section, Site } from '../model/types';
+import type { Block, CodeLine, Compound, Doc, Id, Inline, Location, Member, Section, Site } from '../model/types';
 import { codeLines, conceptLines, languageNamed, languageOf } from './code';
 import { Assets, Options } from './files';
 import { graphs } from './graphs';
+import { Lines, type Place as Definition } from './lines';
 import { accessOf, bySectionOrder, linkedText, memberKind, params, relatedIds, sectionHeader, signature, splitEnums, verbatim } from './members';
-import { readableName } from './names';
+import { readableName, withoutMarkup } from './names';
 import { plain, Prose, type Place } from './prose';
-import { parentScope, Registry, type Entry, type MemberEntry } from './registry';
+import { API, parentScope, Registry, type Entry, type MemberEntry } from './registry';
 import { wordsFor, type Words } from './words';
 import { child, children, field, parseXml, textOf, type El } from './xml';
 
@@ -44,6 +45,11 @@ class Reader {
   private readonly assets: Assets;
   private readonly prose: Prose;
   private readonly converted = new Map<Id, Member>();
+  /** With \relatesalso, a function has two entries: its own and the one of the class. These are the second ones. */
+  private readonly shadows: Set<Id>;
+  /** Listings by path, and what Doxygen says that each one defines. */
+  private readonly listings = new Map<string, { lines: CodeLine[]; marks: { id: Id; line: number }[] }>();
+  private readonly lines: Lines;
 
   constructor(
     private readonly index: El,
@@ -55,9 +61,28 @@ class Reader {
     const lang = index.attrs['xml:lang'] ?? 'en';
     this.lang = lang === 'en-US' ? 'en' : lang;
     this.words = wordsFor(this.lang);
-    this.registry = new Registry(compounds, options.projectDir, settings.text('PROJECT_NAME'), this.words);
-    this.assets = new Assets(settings, options.xmlDir, options.projectDir, options.assetsDir);
+    this.registry = new Registry(compounds, options.projectDir, settings, this.words);
+    const members = Array.from(this.registry.members.values());
+    const place = ({ el, name }: MemberEntry): string => {
+      const { file, line, bodyfile = file, bodystart = line } = child(el, 'location')?.attrs ?? {};
+      return JSON.stringify([name, field(el, 'argsstring'), bodyfile, bodystart]);
+    };
+    const outside = new Set(members.filter(({ owner }) => !CLASSES.has(owner.kind)).map(place));
+    this.shadows = new Set(members.filter((member) => CLASSES.has(member.owner.kind) && outside.has(place(member))).map(({ id }) => id));
+    this.assets = new Assets(settings, options.xmlDir, options.projectDir, options.assetsDir, this.registry.paths.repository);
     this.prose = new Prose(this.registry, this.assets, this.words);
+    for (const id of this.registry.sourceUrls.keys()) {
+      const { el, name } = this.registry.entries.get(id)!;
+      const listing = children(el, 'programlisting').flatMap((listing) => children(listing, 'codeline'));
+      // Doxygen numbers the lines only in the languages that it highlights.
+      const lines = codeLines(listing, this.registry.resolve).map((line, i) => ({ ...line, n: line.n ?? i + 1 }));
+      const marks = listing.flatMap(({ attrs }, i) => {
+        const mark = this.registry.resolve(attrs.refid);
+        return mark ? [{ id: mark, line: lines[i]!.n }] : [];
+      });
+      this.listings.set(name, { lines, marks });
+    }
+    this.lines = new Lines(Array.from(this.listings, ([path, { lines }]) => [path, lines]));
   }
 
   site(): Site {
@@ -65,11 +90,11 @@ class Reader {
     for (const entry of this.registry.entries.values()) compounds[entry.id] = this.compound(entry);
     this.setParents(compounds);
 
-    const sources = this.sources();
+    const sources = this.sources(compounds);
     const all = Object.values(compounds);
     const members = Array.from(this.converted.values());
     const count = (test: (member: Member) => boolean): number => members.filter(test).length;
-    const logo = this.assets.find(this.settings.text('PROJECT_LOGO'), 'IMAGE_PATH');
+    const logo = this.assets.logo();
     const home = compounds['indexpage']?.id;
     return {
       project: {
@@ -90,7 +115,7 @@ class Reader {
         lines: Object.values(sources).reduce((sum, source) => sum + (source.lines[source.lines.length - 1]?.n ?? 0), 0),
         types: all.filter((compound) => CLASSES.has(compound.kind) || compound.kind === 'concept').length
           + count((member) => member.kind === 'enum' && member.name !== ''),
-        functions: count((member) => ['function', 'signal', 'slot'].includes(member.kind)),
+        functions: count((member) => ['function', 'signal', 'slot'].includes(member.kind) && !this.shadows.has(member.id)),
       },
       generator: { doxygen: this.index.attrs.version ?? '', modxigen: this.options.version },
     };
@@ -120,7 +145,8 @@ class Reader {
     const template = child(el, 'templateparamlist');
     const requires = linkedText(child(el, 'requiresclause'), resolve, verbatim);
     const initializer = kind === 'concept' ? conceptLines(el, resolve) : undefined;
-    const location = this.location(el, kind === 'dir');
+    const location = kind === 'dir' ? undefined : this.location(el, API.has(kind) ? bareName(entry.title) : undefined);
+    const inRepository = kind === 'file' ? this.registry.paths.inRepository(entry.name) : undefined;
     const inner = (name: string): Id[] => relatedIds(el, name, resolve);
     return {
       id,
@@ -131,6 +157,7 @@ class Reader {
       language: entry.language,
       doc,
       ...(location ? { location } : {}),
+      ...(inRepository ? { inRepository } : {}),
       access: accessOf(el.attrs.prot),
       modifiers: [
         ...['final', 'inline', 'sealed', 'abstract'].filter((flag) => el.attrs[flag] === 'yes'),
@@ -187,21 +214,24 @@ class Reader {
     });
   }
 
-  private location(el: El, isDir: boolean): Location | undefined {
+  /** `name` is what the line has to have, when it is the definition of something. */
+  private location(el: El, name?: string): Location | undefined {
     const at = child(el, 'location')?.attrs;
-    if (!at?.file || at.file.startsWith('[') || isDir) return undefined;
+    if (!at?.file || at.file.startsWith('[')) return undefined;
     // Where it is declared comes first: that is the line a reader looks for. The body is linked apart.
     const file = this.registry.paths.shown(at.declfile ?? at.file);
     // The lists that Doxygen generates (todo, bugs…) give their own name as the file.
     if (!this.registry.file(file) && !at.line) return undefined;
+    const find = (path: string, line: number, column?: number): number | undefined =>
+      (name === undefined ? line : this.lines.find(path, line, name, column));
+    const said = Number(at.declline ?? at.line ?? 1);
+    const column = Number(at.declcolumn ?? at.column ?? 1);
+    const line = find(file, said, column);
+    if (line === undefined) return undefined;
+    const bodyFile = at.bodyfile && this.registry.paths.shown(at.bodyfile);
     const start = Number(at.bodystart);
-    const end = Number(at.bodyend);
-    return {
-      file,
-      line: Number(at.declline ?? at.line ?? 1),
-      ...(at.bodyfile && start > 0 ? { bodyFile: this.registry.paths.shown(at.bodyfile), bodyStart: start } : {}),
-      ...(at.bodyfile && start > 0 && end >= start ? { bodyEnd: end } : {}),
-    };
+    const bodyStart = bodyFile && start > 0 ? find(bodyFile, start, bodyFile === file && start === said ? column : undefined) : undefined;
+    return { file, line, ...(bodyFile && bodyStart ? { bodyFile, bodyStart } : {}) };
   }
 
   // ---------- Requirements (\requirement, \satisfies, \verifies) ----------
@@ -247,18 +277,19 @@ class Reader {
 
   private sections(entry: Entry, place: Place): Section[] {
     return children(entry.el, 'sectiondef').flatMap((el): Section[] => {
-      const title = field(el, 'header');
+      const title = withoutMarkup(field(el, 'header') ?? '');
       const description = child(el, 'description');
       const blocks = description ? this.prose.blocks(description, place) : [];
       const listed = [...children(el, 'memberdef').map((member) => member.attrs.id), ...children(el, 'member').map((member) => member.attrs.refid)]
         .map((id) => this.registry.members.get(id ?? ''))
         .filter((member): member is MemberEntry => member !== undefined)
+        .filter(({ id, owner }) => owner.id === entry.id || !this.shadows.has(id))
         .map((member) => this.member(member));
       const section: Section = {
         ...sectionHeader(el.attrs.kind ?? ''),
         ...(title ? { title } : {}),
         ...(blocks.length ? { description: blocks } : {}),
-        members: withoutShadows(listed, entry.id),
+        members: listed,
       };
       if (!title) return splitEnums(section);
       // An author's group has no access of its own: it is as visible as its most visible member.
@@ -278,7 +309,7 @@ class Reader {
     this.addRequirements(el, doc, place);
     const template = child(el, 'templateparamlist');
     const initializer = linkedText(child(el, 'initializer'), resolve, (text) => text.replace(/^=\s+/, '= '));
-    const location = this.location(el, false);
+    const location = this.location(el, entry.name);
     const brief = (note: El): Inline[] => this.briefOf(note, place);
     const member: Member = {
       id,
@@ -291,7 +322,8 @@ class Reader {
       doc,
       ...signature(el, resolve),
       ...(template ? { template: params(children(template, 'param'), resolve, brief) } : {}),
-      params: params(children(el, 'param'), resolve, brief),
+      // "friend class Clock" has a parameter, but no parentheses.
+      params: memberKind(el) === 'friend' && !field(el, 'argsstring') ? [] : params(children(el, 'param'), resolve, brief, field(el, 'argsstring')),
       access: accessOf(el.attrs.prot),
       ...(initializer.length ? { initializer } : {}),
       enumValues: children(el, 'enumvalue').map((value) => {
@@ -317,13 +349,31 @@ class Reader {
 
   // ---------- The rest of the site ----------
 
-  private sources(): Site['sources'] {
+  private sources(compounds: Record<Id, Compound>): Site['sources'] {
+    const { entries, members, names } = this.registry;
+    const found = new Map<string, Definition[]>();
+    const add = (id: Id, el: El, location: Location | undefined): void => {
+      if (!location) return;
+      const { bodyFile = location.file, bodyStart = location.line } = location;
+      const column = Number(child(el, 'location')?.attrs.column ?? 1);
+      found.set(bodyFile, [...(found.get(bodyFile) ?? []), { id, line: bodyStart, column }]);
+    };
+    for (const { id, el, kind } of entries.values()) if (API.has(kind) && kind !== 'namespace') add(id, el, compounds[id]!.location);
+    for (const { id, el } of members.values()) if (!this.shadows.has(id)) add(id, el, this.converted.get(id)?.location);
+
     const sources: Site['sources'] = {};
     for (const [id, url] of this.registry.sourceUrls) {
-      const { el, name } = this.registry.entries.get(id)!;
-      // Doxygen numbers the lines only in the languages that it highlights.
-      const lines = codeLines(child(el, 'programlisting')!, this.registry.resolve).map((line, i) => ({ ...line, n: line.n ?? i + 1 }));
-      sources[id] = { id, path: name, url, language: languageOf(name), lines };
+      const path = entries.get(id)!.name;
+      const { lines, marks } = this.listings.get(path)!;
+      const defines = [
+        ...(found.get(path) ?? []),
+        // Values of enumerations and namespaces do not have a location for each file.
+        ...marks.filter((mark) => !members.has(mark.id) && (entries.get(mark.id)?.kind ?? 'namespace') === 'namespace').flatMap((mark): Definition[] => {
+          const line = this.lines.find(path, mark.line, bareName(names[mark.id]!.replace(/^.*(::|\.)/, '')));
+          return line === undefined ? [] : [{ id: mark.id, line, column: 1 }];
+        }),
+      ].sort((a, b) => a.line - b.line || a.column - b.column).map(({ id, line }) => ({ id, line }));
+      sources[id] = { id, path, url, language: languageOf(path), lines, defines };
     }
     return sources;
   }
@@ -393,13 +443,8 @@ function dropRepeatedBrief(doc: Doc): void {
   if (first?.t === 'para' && doc.brief.length && plain(first.c) === plain(doc.brief)) doc.body.shift();
 }
 
-/** With \relatesalso, a namespace lists the function twice: its own entry and the one of the class. The first is enough. */
-function withoutShadows(members: Member[], here: Id): Member[] {
-  const same = (a: Member, b: Member): boolean =>
-    a.name === b.name && a.location?.bodyFile === b.location?.bodyFile && a.location?.bodyStart === b.location?.bodyStart;
-  return members.filter((member) => member.owner === here || !member.location?.bodyStart
-    || !members.some((other) => other !== member && other.owner === here && same(member, other)));
-}
+/** A name as the code that defines it has it: without the arguments of a template, and nothing for what has no name. */
+const bareName = (name: string): string => name.replace(/[<(].*$/s, '');
 
 function outline(blocks: Block[]): Compound['outline'] {
   return blocks.flatMap((block): Compound['outline'] => {

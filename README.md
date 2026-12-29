@@ -17,7 +17,7 @@ Doxygen still does the parsing. ModXigen runs it unmodified, reads its XML outpu
 You need Docker. There is no published image: you build it once.
 
 ```sh
-git clone https://github.com/DanielChicoUGR/Modxigen.git
+git clone --branch main https://github.com/DanielChicoUGR/Modxigen.git
 docker build -t modxigen Modxigen
 ```
 
@@ -33,30 +33,33 @@ The site is in `dist/`. It has to be served over HTTP, for example with `python3
 Your project is mounted read-only. The files in `dist/` belong to you, not to root. ModXigen only replaces files that it
 wrote itself: if `dist/` has other files in the way, it stops and says which.
 
-## As a git submodule
+## In your build
 
-This pins the version of ModXigen in your repository:
-
-```sh
-git submodule add https://github.com/DanielChicoUGR/Modxigen.git third_party/modxigen
-docker build -t modxigen third_party/modxigen
-```
-
-Any build script can call it. A `Makefile`, for example:
+Fix the version with a commit of ModXigen, in a `Makefile` for example:
 
 ```make
+MODXIGEN_COMMIT := <commit>
+
+third_party/modxigen:
+	git clone --branch main https://github.com/DanielChicoUGR/Modxigen.git $@
+	git -C $@ checkout $(MODXIGEN_COMMIT)
+
 .PHONY: docs
-docs:
+docs: third_party/modxigen
 	docker build -q -t modxigen third_party/modxigen
 	mkdir -p dist
 	docker run --rm -v "$(CURDIR):/src:ro" -v "$(CURDIR)/dist:/dist" modxigen
 ```
 
-If your `Doxyfile` has `INPUT = .`, add `third_party` to `EXCLUDE`, or ModXigen will be documented too.
+To change the version, change the commit and remove the folder. Add `third_party/modxigen` to your `.gitignore`. If your
+`Doxyfile` has `INPUT = .`, add `third_party` to `EXCLUDE`, or ModXigen will be documented too.
+
+It can also be a git submodule (`git submodule add -b main …`), but only of a repository that uses SHA-256 like this one,
+created with `git init --object-format=sha256`. In a SHA-1 repository, the usual kind, git refuses to add it.
 
 ## In CI
 
-GitHub Pages, with ModXigen as a submodule and *Settings → Pages → Source* set to *GitHub Actions*:
+GitHub Pages, with *Settings → Pages → Source* set to *GitHub Actions*:
 
 ```yaml
 name: Documentation
@@ -75,9 +78,10 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: true
-      - run: docker build -t modxigen third_party/modxigen
+      - run: |
+          git clone --branch main https://github.com/DanielChicoUGR/Modxigen.git /tmp/modxigen
+          git -C /tmp/modxigen checkout <commit>
+          docker build -t modxigen /tmp/modxigen
       - run: |
           mkdir -p dist
           docker run --rm -v "$PWD:/src:ro" -v "$PWD/dist:/dist" modxigen \

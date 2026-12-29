@@ -15,7 +15,7 @@ export interface Definition {
 }
 
 export function definitions(file: SourceFile): Definition[] {
-  const here = new Set<Id>(file.lines.flatMap((line) => (line.def ? [line.def] : [])));
+  const here = new Set<Id>(file.defines.map(({ id }) => id));
   const depths = new Map<Id, number>();
   const isInType = (owner: Id | undefined): owner is Id => {
     const c = compound(owner);
@@ -30,9 +30,8 @@ export function definitions(file: SourceFile): Definition[] {
   }
 
   const seen = new Set<Id>();
-  return file.lines.flatMap((line, i): Definition[] => {
-    const id = line.def;
-    if (!id || seen.has(id) || enumOf(id)) return [];
+  return file.defines.flatMap(({ id, line }): Definition[] => {
+    if (seen.has(id) || enumOf(id)) return [];
     seen.add(id);
     const c = compound(id);
     const member = c ? undefined : memberOf(id);
@@ -42,6 +41,6 @@ export function definitions(file: SourceFile): Definition[] {
     if (!name) return [];
     const depth = depthUnder(owner);
     const label = depth === 0 && isInType(owner) ? `${compound(owner)!.title}::${name}` : name;
-    return [{ id, line: line.n ?? i + 1, kind: c ? c.kind : member!.kind, label, depth }];
+    return [{ id, line, kind: c ? c.kind : member!.kind, label, depth }];
   });
 }

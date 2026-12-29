@@ -9,7 +9,7 @@ interface Props { doc: Doc; /** In place of `doc.body`. */ blocks?: Block[]; und
 const { doc, blocks = doc.body, under = 1 } = Astro.props;
 ---
 {blocks.length > 0 && <div class="prose prose-wide"><Blocks blocks={blocks} under={under} /></div>}
-{hasSections(doc) && <div class:list={{ 'after-text': blocks.length > 0 }}><DocSections doc={doc} /></div>}
+{hasSections(doc) && <div class:list={{ 'after-text': blocks.length > 0 }}><DocSections doc={doc} under={under} /></div>}
 
 <style>
   .after-text { margin-top: var(--s6); }

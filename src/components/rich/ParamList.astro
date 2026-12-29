@@ -5,6 +5,7 @@ import { t } from '../../lib/i18n';
 import { href } from '../../lib/url';
 import { urlOf } from '../../lib/site';
 import Blocks from './Blocks.astro';
+import { inlineHtml } from './html';
 
 interface Props { items: ParamDoc[]; under: number }
 const { items, under } = Astro.props;
@@ -16,7 +17,7 @@ const showDirection = items.some((item) => item.direction && item.direction !== 
     const url = item.id && urlOf(item.id);
     return (
       <Fragment>
-        <dt>{url ? <a href={href(url)}>{item.name}</a> : item.name}{showDirection && item.direction && <small>{t(`direction.${item.direction}`)}</small>}</dt>
+        <dt>{url ? <a href={href(url)}>{item.name}</a> : item.name}{item.type && <small set:html={inlineHtml(item.type)} />}{showDirection && item.direction && <small>{t(`direction.${item.direction}`)}</small>}</dt>
         <dd class="prose"><Blocks blocks={item.body} under={under} /></dd>
       </Fragment>
     );

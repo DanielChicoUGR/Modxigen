@@ -1,8 +1,8 @@
 /** Functions, variables, types, macros… and the sections that list them. */
 import type { Access, Id, Inline, MemberKind, Param, Section } from '../model/types';
 import type { Resolve } from './code';
-import { readableType } from './names';
-import { tidy } from './prose';
+import { readableType, tightenBrackets } from './names';
+import { plain, tidy } from './prose';
 import { child, children, field, isEl, textOf, type El } from './xml';
 
 const MEMBER_KINDS: Record<string, MemberKind> = {
@@ -27,7 +27,47 @@ export function linkedText(el: El | undefined, resolve: Resolve, clean = readabl
 
 export const verbatim = (text: string): string => text;
 
-export function params(list: El[], resolve: Resolve, brief: (el: El) => Inline[]): Param[] {
+/** Splits a type at a position of its text. */
+function cut(type: Inline[], at: number): [Inline[], Inline[]] {
+  const [before, after]: [Inline[], Inline[]] = [[], []];
+  let start = 0;
+  for (const inline of type) {
+    const text = plain([inline]);
+    const end = start + text.length;
+    if (end <= at) before.push(inline);
+    else if (start >= at) after.push(inline);
+    else {
+      before.push({ t: 'text', v: text.slice(0, at - start) });
+      after.push({ t: 'text', v: text.slice(at - start) });
+    }
+    start = end;
+  }
+  return [before, after];
+}
+
+/** "(*)", "(&)" or "(Store::*)", where a pointer to a function or a reference to an array has its name. */
+const POINTER = /\([^()]*[*&^](?:\s*(?:const|volatile))*\s*\)/;
+
+/** Doxygen writes the name of a parameter apart from its type: "void(*)(int)" and "hook". This finds its place inside it. */
+function aroundName(type: Inline[], name: string, array: string, args: string): [Inline[], Inline[]] {
+  const text = plain(type);
+  const found = POINTER.exec(text);
+  const isTop = found && text.slice(0, found.index).split('<').length === text.slice(0, found.index).split('>').length;
+  if (!found || !isTop) return [type, array ? [{ t: 'text', v: array }] : []];
+  const end = found.index + found[0].length;
+  const [before, after] = cut(type, end - 1);
+  // The type leaves out a "const" that is there and does not say on which side of the parenthesis the array is.
+  const written = new RegExp(`(\\([^()]*[*&^][^()]*?)\\b${name}(\\[[^()]*\\])?\\)`).exec(args);
+  if (!written) return [before, [...after, { t: 'text', v: array }]];
+  const isSame = written[1]!.trim() === found[0].slice(0, -1).trim();
+  return [
+    isSame ? before : [...cut(type, found.index)[0], { t: 'text', v: written[1]! }],
+    [{ t: 'text', v: written[2] ?? '' }, ...after, { t: 'text', v: written[2] ? '' : array }],
+  ];
+}
+
+/** `args` are the parameters as Doxygen writes them together. */
+export function params(list: El[], resolve: Resolve, brief: (el: El) => Inline[], args = ''): Param[] {
   return list.flatMap((el): Param[] => {
     const type = linkedText(child(el, 'type'), resolve);
     const constraint = linkedText(child(el, 'typeconstraint'), resolve);
@@ -44,14 +84,17 @@ export function params(list: El[], resolve: Resolve, brief: (el: El) => Inline[]
     if (typeText === 'void' && !name && list.length === 1) return [];
     const attributes = field(el, 'attributes');
     if (attributes) type.unshift({ t: 'text', v: `${attributes} ` });
-    const array = field(el, 'array');
+    // Java: "T extends Comparable<T>".
+    if (constraint.length && type.length) type.push({ t: 'text', v: ' extends ' }, ...constraint);
+    const array = field(el, 'array') ?? '';
+    const [before, after] = name ? aroundName(type, name, array, args) : [type, [{ t: 'text', v: array } as Inline]];
     const value = child(el, 'defval');
     const note = child(el, 'briefdescription');
     const noteText = note ? brief(note) : [];
     return [{
-      type: tidy(constraint.length && !type.length ? constraint : type),
+      type: tidy(constraint.length && !type.length ? constraint : before),
       name,
-      ...(array ? { array } : {}),
+      ...(tidy(after).length ? { after: tidy(after) } : {}),
       ...(value ? { default: linkedText(value, resolve, verbatim) } : {}),
       ...(noteText.length ? { brief: noteText } : {}),
     }];
@@ -112,12 +155,26 @@ export function signature(el: El, resolve: Resolve): { type: Inline[]; suffix: s
     });
   }
 
-  const args = field(el, 'argsstring') ?? '';
-  let suffix = args.slice(endOfArguments(args)).replace(/&(?=\w)/g, '& ').trim();
+  let args = field(el, 'argsstring') ?? '';
+  // "void(*hook)(int)" comes as "void(*" and ")(int)", or since Doxygen 1.18 as "void(*)" and "(int)".
+  if (args.startsWith('(') && end?.t === 'text' && /(?<!\))\([^()]*[*&^](?:\s*(?:const|volatile))*\s*\)$/.test(plain(type))) {
+    end.v = end.v.trimEnd().slice(0, -1);
+    args = `)${args}`;
+  }
+  // A function that returns a pointer to a function is a variable for Doxygen, and "typedef void Hook(int)" has no other
+  // place for its arguments.
+  const ownsArguments = ['variable', 'typedef'].includes(memberKind(el)) && !child(el, 'param');
+  let suffix = args.slice(ownsArguments ? 0 : endOfArguments(args)).replace(/&(?=\w)/g, '& ').trim();
   suffix = suffix.replace(/\s*=\s*(0|default|delete)\s*$/, (_, value: string) => {
     modifiers.add(`= ${value}`);
     return '';
   });
+  // Doxygen takes "noexcept(…)" out of the arguments, where it goes before "override" and "final".
+  const { noexceptexpression } = el.attrs;
+  if (noexceptexpression) {
+    const last = /(?:(?:^|\s)(?:override|final))*$/.exec(suffix)!;
+    suffix = `${suffix.slice(0, last.index)} noexcept(${tightenBrackets(noexceptexpression)})${last[0] && ` ${last[0].trim()}`}`.trim();
+  }
   const bits = field(el, 'bitfield');
   const thrown = field(el, 'exceptions');
   const requires = field(el, 'requiresclause')?.replace(/^requires\b\s*/, '') ?? '';
@@ -133,7 +190,7 @@ export function signature(el: El, resolve: Resolve): { type: Inline[]; suffix: s
 
 const SECTION_KINDS: Record<string, Section['kind']> = {
   type: 'types', func: 'functions', attrib: 'variables', slot: 'slots', signal: 'signals', 'dcop-func': 'functions',
-  property: 'properties', event: 'events', friend: 'friends', related: 'friends', define: 'macros', prototype: 'functions',
+  property: 'properties', event: 'events', friend: 'friends', related: 'related', define: 'macros', prototype: 'functions',
   typedef: 'types', enum: 'enums', var: 'variables',
 };
 
@@ -153,7 +210,7 @@ export function splitEnums(section: Section): Section[] {
 
 const ACCESS_ORDER: Access[] = ['public', 'package', 'protected', 'private'];
 const KIND_ORDER: Section['kind'][] = [
-  'custom', 'types', 'enums', 'functions', 'slots', 'signals', 'events', 'properties', 'variables', 'macros', 'friends',
+  'custom', 'types', 'enums', 'functions', 'slots', 'signals', 'events', 'properties', 'variables', 'macros', 'related', 'friends',
 ];
 
 /** What a user of the class can touch goes first. Doxygen's own order starts with private data. */
