@@ -1,0 +1,108 @@
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readSite } from '../doxygen/index.ts';
+import type { Options } from './args.ts';
+import { loadConfig } from './config.ts';
+import { failsOnWarnings, findDoxyfile, overrideText, readDoxyfile, withoutLanguageNotice } from './doxyfile.ts';
+import type { Doxyfile } from './doxyfile.ts';
+import { UserError } from './errors.ts';
+import { checkOutput, listFiles, outputOwner, publish } from './publish.ts';
+import { run } from './run.ts';
+
+const app = fileURLToPath(new URL('../..', import.meta.url));
+
+/** Everything the steps write before publishing. */
+interface Work { root: string; data: string; config: string; public: string; html: string }
+
+/** Runs all the steps, from the Doxyfile to the published folder. */
+export async function build(options: Options, version: string): Promise<void> {
+  const started = performance.now();
+  const cwd = process.cwd();
+  const doxyfilePath = findDoxyfile(cwd, options.doxyfile);
+  const config = loadConfig(dirname(doxyfilePath), { site: options.site, base: options.base });
+  // The image sets MODXIGEN_OUT to the folder that has to be mounted.
+  const mount = options.out === undefined ? process.env.MODXIGEN_OUT : undefined;
+  const out = resolve(cwd, options.out ?? mount ?? 'dist');
+  checkOutput(out, mount !== undefined);
+  const doxyfile = await readDoxyfile(doxyfilePath, cwd);
+
+  const root = mkdtempSync(join(tmpdir(), 'modxigen-'));
+  process.once('exit', () => rmSync(root, { recursive: true, force: true }));
+  const work: Work = {
+    root,
+    data: join(root, 'site.json'),
+    config: join(root, 'config.json'),
+    public: join(root, 'public'),
+    html: join(root, 'html'),
+  };
+
+  console.log(`Reading the code with Doxygen (${doxyfile.path}, paths from ${doxyfile.folder})`);
+  const xmlDir = await runDoxygen(doxyfile, work, options.allowWarnings);
+
+  const own = join(app, 'public');
+  if (existsSync(own)) cpSync(own, work.public, { recursive: true });
+  const assetsDir = join(work.public, 'assets');
+  mkdirSync(assetsDir, { recursive: true });
+  const site = await readSite({ xmlDir, projectDir: doxyfile.folder, assetsDir, version });
+  if (Object.keys(site.compounds).length === 0) {
+    throw new UserError(
+      `Doxygen found nothing to document. Check INPUT, FILE_PATTERNS and RECURSIVE in ${doxyfile.path}; ` +
+        `relative paths start from ${doxyfile.folder}.`,
+    );
+  }
+  writeFileSync(work.data, JSON.stringify(site));
+  writeFileSync(work.config, JSON.stringify(config));
+
+  console.log('Building the pages');
+  // Astro runs its server code from the output folder, which has to be below the current one, and that code imports packages.
+  symlinkSync(join(app, 'node_modules'), join(work.root, 'node_modules'));
+  await runTool('Astro', ['src/cli/build-pages.ts'], work);
+  console.log('Building the search index');
+  await runTool('Pagefind', ['node_modules/pagefind/lib/runner/bin.cjs', '--site', work.html], work);
+
+  publish(work.html, out, { generator: `modxigen ${version}`, owner: outputOwner(out, doxyfile.folder) });
+  const files = listFiles(work.html);
+  const bytes = files.reduce((sum, file) => sum + statSync(join(work.html, file)).size, 0);
+  const pages = files.filter((file) => file.endsWith('.html')).length;
+  const seconds = Math.round((performance.now() - started) / 1000);
+  console.log(
+    `${site.project.name || 'The site'} is ready in ${out}: ${pages} pages, ${(bytes / 1e6).toFixed(1)} MB, ${seconds} s ` +
+      `(${site.stats.files} files, ${site.stats.types} types and ${site.stats.functions} functions documented)`,
+  );
+}
+
+async function runDoxygen(doxyfile: Doxyfile, work: Work, allowWarnings: boolean): Promise<string> {
+  const strict = failsOnWarnings(doxyfile.settings) && !allowWarnings;
+  const outDir = join(work.root, 'doxygen');
+  const override = join(work.root, 'Doxyfile');
+  const plantumlJar = join(work.root, 'plantuml.jar');
+  mkdirSync(outDir);
+  writeFileSync(plantumlJar, '');
+  writeFileSync(override, overrideText({ doxyfile: doxyfile.path, outDir, plantumlJar, strict }));
+
+  const { code, stdout, stderr } = await run(['doxygen', override], { cwd: doxyfile.folder });
+  const messages = withoutLanguageNotice(stderr);
+  if (messages.trim()) console.error(messages.trimEnd());
+  const xmlDir = join(outDir, 'xml');
+  // With only the language notice left there was nothing to fail for, and the XML is complete.
+  const failed = code !== 0 && !(strict && messages === '' && existsSync(join(xmlDir, 'index.xml')));
+  if (failed) {
+    throw new UserError(
+      strict
+        ? 'Doxygen reported the problems above and the Doxyfile sets WARN_AS_ERROR, so nothing was published. ' +
+          'Fix them, or use --allow-warnings.'
+        : `Doxygen failed with exit code ${code}; nothing was published. ${stdout.trim()}`.trimEnd(),
+    );
+  }
+  return xmlDir;
+}
+
+async function runTool(name: string, [script, ...args]: [string, ...string[]], work: Work): Promise<void> {
+  const { code, stdout, stderr } = await run([process.execPath, join(app, script), ...args], {
+    cwd: work.root,
+    env: { MODXIGEN_DATA: work.data, MODXIGEN_CONFIG: work.config, ASTRO_TELEMETRY_DISABLED: '1', NODE_ENV: 'production' },
+  });
+  if (code !== 0) throw new UserError(`${name} failed; nothing was published.\n${stdout}${stderr}`.trimEnd());
+}
