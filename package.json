@@ -4,10 +4,11 @@
   "description": "Modern static documentation sites from any project that already uses Doxygen",
   "license": "MIT",
   "type": "module",
-  "bin": { "modxigen": "bin/modxigen.ts" },
+  "bin": {
+    "modxigen": "bin/modxigen.ts"
+  },
   "scripts": {
-    "test": "bun test",
-    "check": "astro check"
+    "test": "bun test"
   },
   "dependencies": {
     "astro": "7.5.4",
@@ -17,9 +18,7 @@
     "shiki": "4.8.3"
   },
   "devDependencies": {
-    "@astrojs/check": "0.9.12",
     "@types/bun": "1.5.0",
-    "playwright-core": "1.66.1",
-    "typescript": "6.0.3"
+    "playwright-core": "1.66.1"
   }
 }

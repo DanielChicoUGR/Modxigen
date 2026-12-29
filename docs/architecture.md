@@ -38,6 +38,7 @@ Everything Doxygen already knows comes from the project's `Doxyfile`. Only what 
 
 ## Rules
 
+- Bun runs the TypeScript as it is. There is no `tsc`, no `astro check` and no compile step to configure.
 - The site never needs a server, an API or a CDN: fonts and scripts ship in `dist/`.
 - Pages work without JavaScript. Search, theme switch and diagram zoom are enhancements.
 - Interface strings live in `src/i18n/` (`es`, `en`); other languages fall back to English.
