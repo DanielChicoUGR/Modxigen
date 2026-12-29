@@ -1,13 +1,13 @@
 /* On paper: the text, without the tools around it. */
 @layer print {
   @media print {
-    :root, :root[data-theme] { color-scheme: light; --gutter: 3rem; }
+    :root, :root[data-theme] { color-scheme: light; --gutter: 3rem; --hang-left: 3rem; --hang-right: 1rem; }
     html { font-size: 10pt; }
     @page { margin: 16mm 14mm; }
     .bar, .side, .outline, .skip, .copy, .self-link, .member-tools, dialog { display: none !important; }
     .shell, .shell-main { display: block !important; }
     .listing { overflow: visible; font-size: 8pt; line-height: 1.5; }
-    .listing > code { width: auto; }
+    .listing > code, .listing-box:has(> .copy) > .listing > code { width: auto; padding-top: var(--s3); }
     .line { white-space: pre-wrap; min-height: 1.5em; }
     .line, .member-line, .row, tr, .note { break-inside: avoid; }
     h1, h2, h3, h4, .member-line { break-after: avoid; }

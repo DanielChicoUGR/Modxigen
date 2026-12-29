@@ -46,6 +46,8 @@
   th { font-weight: 600; }
   th:has(~ th) { white-space: nowrap; }
   tr:nth-child(even) > td, tr:nth-child(even) > th { background: var(--band); }
+  /* Whole identifiers set the column width; the box scrolls if they do not fit. */
+  :is(td, th) code { overflow-wrap: break-word; }
   :is(td, th) > * + * { margin-top: var(--s2); }
 
   .self-link { color: var(--ink-3); text-decoration: none; opacity: 0; }

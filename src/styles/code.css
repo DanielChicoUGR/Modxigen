@@ -48,6 +48,7 @@
   .line:is(:target, [data-marked]) { --line-ground: var(--mark); scroll-margin-top: 30vh; }
 
   .listing-title { padding: var(--s2) var(--s4); background: var(--band-strong); font-size: var(--text-sm); }
+  .listing-box:has(> .copy) .line { padding-right: 3rem; }
   .listing-box .copy { position: absolute; top: var(--s1); right: var(--s1); background: var(--band); }
   /* On narrow screens the button would cover the code, so it gets a strip of its own. */
   @media (width < 48rem) {

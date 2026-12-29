@@ -3,12 +3,13 @@
  * .band-row elements reach into the gutter and out to the edge of the column; the rest starts at the text line.
  */
 @layer parts {
-  .page-head { display: grid; gap: var(--s3); margin-bottom: var(--s6); }
+  .page-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); margin-bottom: var(--s6); }
   .page-title { font-size: var(--text-2xl); }
   .page-title.is-code { font-family: var(--mono); font-weight: 700; letter-spacing: -0.03em; overflow-wrap: anywhere; }
   .page-title .scope { color: var(--ink-3); font-weight: 400; }
   .page-facts { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); color: var(--ink-2); font-size: var(--text-sm); }
-  .page-facts > * { display: inline-flex; align-items: center; gap: var(--s2); }
+  .page-facts > * { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; overflow-wrap: anywhere; }
+  .page-facts .icon { flex: none; }
   .lead { max-width: var(--measure); font-size: var(--text-lg); line-height: 1.5; }
 
   .section { margin-top: var(--s7); }
@@ -46,9 +47,9 @@
   /* The one sentence that says what it does, before the details. */
   .brief { font-weight: 550; }
 
-  .member-body { display: grid; gap: var(--s5); padding-top: var(--s4); }
-  .facts { display: grid; gap: var(--s4); align-content: start; font-size: var(--text-sm); line-height: 1.5; }
-  .fact { display: grid; gap: var(--s1); }
+  .member-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); padding-top: var(--s4); }
+  .facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-content: start; font-size: var(--text-sm); line-height: 1.5; }
+  .fact { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
   .fact > :is(h3, h4, h5) { font-size: var(--text-sm); font-weight: 600; line-height: 1.5; }
   .fact .prose { max-width: none; }
   .fact .prose > * + * { margin-top: var(--s2); }
