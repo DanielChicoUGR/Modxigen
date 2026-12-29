@@ -1,0 +1,63 @@
+---
+/**
+ * Frame of every page: bar, navigation, content, outline, footer. Slots and props are described in docs/design.md.
+ * Navigation and outline are one element each: a column on wide screens, a drawer (native popover) on narrow ones.
+ */
+import Base from './Base.astro';
+import TopBar from '../components/shell/TopBar.astro';
+import SideNav from '../components/shell/SideNav.astro';
+import Outline from '../components/shell/Outline.astro';
+import Breadcrumbs from '../components/shell/Breadcrumbs.astro';
+import Footer from '../components/shell/Footer.astro';
+import type { Crumb, Frame, OutlineItem } from '../components/shell/types';
+
+interface Props {
+  title: string;
+  description?: string;
+  frame: Frame;
+  /** Id of the current main section, from `frame.sections`. */
+  section?: string;
+  crumbs?: Crumb[];
+  outline?: OutlineItem[];
+}
+const { title, description, frame, section, crumbs = [], outline = [] } = Astro.props;
+const hasNav = Astro.slots.has('nav');
+const hasOutline = outline.length > 0 || Astro.slots.has('outline');
+---
+<Base title={title} description={description} frame={frame}>
+  <slot name="head" slot="head" />
+  <TopBar frame={frame} section={section} hasOutline={hasOutline} />
+  <div class="shell" data-nav={hasNav || undefined} data-outline={hasOutline || undefined}>
+    <SideNav frame={frame} section={section} hasNav={hasNav}><slot name="nav" /></SideNav>
+    <div class="shell-column">
+      <main id="content" class="shell-main" tabindex="-1">
+        {crumbs.length > 0 && <Breadcrumbs crumbs={crumbs} />}
+        <slot />
+      </main>
+      <Footer frame={frame} />
+    </div>
+    {hasOutline && <Outline items={outline}><slot name="outline" /></Outline>}
+  </div>
+  <slot name="search" />
+</Base>
+
+<script>
+  import '../components/shell/shell';
+</script>
+
+<style>
+  .shell { --side: 17rem; --outline: 15rem; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .shell-column { display: flex; flex-direction: column; min-width: 0; min-height: calc(100dvh - var(--bar)); }
+  .shell-main { container: content / inline-size; flex: 1; padding: var(--s4) var(--hang-right) var(--s8) var(--hang-left); }
+  .shell-main:focus { outline: none; }
+
+  @media (width >= 48rem) { .shell-main { padding-top: var(--s5); } }
+  @media (width >= 64rem) {
+    .shell[data-nav] { grid-template-columns: var(--side) minmax(0, 1fr); }
+  }
+  @media (width >= 80rem) {
+    .shell[data-outline] { grid-template-columns: minmax(0, 1fr) var(--outline); }
+    .shell[data-nav][data-outline] { grid-template-columns: var(--side) minmax(0, 1fr) var(--outline); }
+  }
+  @media (width >= 110rem) { .shell { --side: 20rem; --outline: 18rem; } }
+</style>

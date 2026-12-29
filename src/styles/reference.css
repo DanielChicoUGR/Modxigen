@@ -1,0 +1,84 @@
+/*
+ * Parts of a reference page. Everything a reader compares sits on one gutter: the line number on the left, then the text.
+ * .band-row elements reach into the gutter and out to the edge of the column; the rest starts at the text line.
+ */
+@layer parts {
+  .page-head { display: grid; gap: var(--s3); margin-bottom: var(--s6); }
+  .page-title { font-size: var(--text-2xl); }
+  .page-title.is-code { font-family: var(--mono); font-weight: 700; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+  .page-title .scope { color: var(--ink-3); font-weight: 400; }
+  .page-facts { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); color: var(--ink-2); font-size: var(--text-sm); }
+  .page-facts > * { display: inline-flex; align-items: center; gap: var(--s2); }
+  .lead { max-width: var(--measure); font-size: var(--text-lg); line-height: 1.5; }
+
+  .section { margin-top: var(--s7); }
+  .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); margin-bottom: var(--s4); }
+  .section-head > :not(h2) { color: var(--ink-3); font-size: var(--text-sm); }
+
+  .band-row { margin-inline: calc(var(--hang-left) * -1) calc(var(--hang-right) * -1); padding-right: var(--hang-right); }
+
+  /* Index of things: mark in the gutter, name, one line about it. Alternate rows are bands. */
+  .rows { display: grid; grid-template-columns: var(--gutter) fit-content(52%) minmax(0, 1fr); padding: 0; list-style: none; }
+  .row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: var(--s2) var(--hang-right) var(--s2) 0; }
+  .row:nth-child(odd) { background: var(--band); }
+  .row-mark { display: flex; justify-content: flex-end; padding-right: var(--s5); color: var(--ink-3); align-self: start; padding-top: 0.2rem; }
+  .row-name { padding-right: var(--s6); font-size: var(--text-sm); line-height: 1.5; overflow-wrap: anywhere; }
+  .row-name a { font-weight: 600; }
+  .row-text { color: var(--ink-2); font-size: var(--text-sm); line-height: 1.5; max-width: var(--measure); }
+
+  /* One documented member: its line of the listing, then what it promises. */
+  .member { margin-top: var(--s5); scroll-margin-top: calc(var(--bar) + var(--s4)); }
+  .member-line {
+    display: grid; grid-template-columns: var(--gutter) minmax(0, 1fr) auto; align-items: start;
+    padding-block: var(--s2) var(--s3); background: var(--band);
+  }
+  .member-number {
+    grid-column: 1; padding: 0.2rem var(--s5) 0 0; color: var(--ink-3); font: 400 var(--text-sm) / 1.5rem var(--mono); text-align: right;
+    font-variant-numeric: tabular-nums; text-decoration-color: transparent;
+  }
+  .member-number:hover { color: var(--link); text-decoration-color: currentColor; }
+  .member-name { grid-column: 2; font: 700 1.0625rem / 1.7rem var(--mono); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+  .member-tools { grid-column: 3; display: flex; align-items: center; gap: var(--s3); min-height: 1.7rem; color: var(--ink-3); font-size: var(--text-xs); }
+  .member-line .signature { grid-column: 2 / -1; }
+  .member:is(:target, :has(> .member-line > :target)) > .member-line { background: var(--mark); }
+
+  .section-head + .member { margin-top: 0; }
+  /* The one sentence that says what it does, before the details. */
+  .brief { font-weight: 550; }
+
+  .member-body { display: grid; gap: var(--s5); padding-top: var(--s4); }
+  .facts { display: grid; gap: var(--s4); align-content: start; font-size: var(--text-sm); line-height: 1.5; }
+  .fact { display: grid; gap: var(--s1); }
+  .fact > :is(h3, h4, h5) { font-size: var(--text-sm); font-weight: 600; line-height: 1.5; }
+  .fact .prose { max-width: none; }
+  .fact .prose > * + * { margin-top: var(--s2); }
+  .fact dl { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); gap: var(--s2) var(--s4); }
+  .fact dt { font-family: var(--mono); font-size: var(--mono-scale); line-height: 1.65; font-weight: 600; overflow-wrap: anywhere; }
+  .fact dt > small { display: block; color: var(--ink-3); font: 400 var(--text-xs) / 1.4 var(--sans); }
+
+  @container content (width >= 40rem) and (width < 64rem) {
+    .fact { grid-template-columns: 9.5rem minmax(0, 1fr); gap: var(--s4); }
+  }
+  @container content (width >= 64rem) {
+    .member-body:has(> .prose):has(> .facts) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s7); }
+  }
+  @container content (width >= 86rem) {
+    .member-body:has(> .prose):has(> .facts) { grid-template-columns: minmax(0, 44rem) minmax(0, 1fr); }
+  }
+
+  /* Without a gutter the mark goes in front of the name and the text below it. */
+  @container content (width < 44rem) {
+    .rows { grid-template-columns: calc(var(--hang-left) + 1.75rem) minmax(0, 1fr); }
+    .row { padding-left: var(--hang-left); }
+    .row-mark { justify-content: flex-start; padding-right: 0; }
+    .row-name { padding-right: 0; }
+    .row-text { grid-column: 2; }
+  }
+  @media (width < 48rem) {
+    .member-line { grid-template-columns: minmax(0, 1fr) auto auto; padding-left: var(--hang-left); }
+    .member-number { grid-column: 3; grid-row: 1; padding: 0.1rem 0 0 var(--s2); }
+    .member-name { grid-column: 1; grid-row: 1; }
+    .member-tools { grid-column: 2; grid-row: 1; }
+    .member-line .signature { grid-column: 1 / -1; font-size: var(--text-sm); }
+  }
+}

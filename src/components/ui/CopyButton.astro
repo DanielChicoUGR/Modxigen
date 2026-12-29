@@ -1,0 +1,40 @@
+---
+/**
+ * Copies `text`, or the text of the element whose id is `from`. `link` copies the address of an anchor on this page.
+ * The result is announced and shown for two seconds. Hidden without JavaScript.
+ */
+import Icon from './Icon.astro';
+import { t } from '../../lib/i18n';
+
+interface Props { text?: string; from?: string; link?: string; label?: string; class?: string }
+const { text, from, link, label = link ? t('code.copyLink') : t('code.copyCode'), class: className } = Astro.props;
+---
+<button type="button" class:list={['icon-button', 'copy', className]} data-needs-js data-copy={text} data-copy-from={from} data-copy-link={link} data-done={t('code.copied')} data-failed={t('code.copyFailed')} aria-label={label} title={label}>
+  <Icon name={link ? 'link' : 'copy'} class="copy-idle" /><Icon name="check" class="copy-done" /><span class="visually-hidden" role="status"></span>
+</button>
+
+<style is:global>
+  .copy { width: 2rem; height: 2rem; min-height: 0; min-width: 0; }
+  .copy .copy-done, .copy[data-state='done'] .copy-idle { display: none; }
+  .copy[data-state='done'] .copy-done { display: block; color: var(--link); }
+</style>
+
+<script>
+  document.addEventListener('click', async (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>('.copy');
+    if (!button) return;
+    const { copy, copyFrom, copyLink, done = '', failed = '' } = button.dataset;
+    const source = copyFrom ? document.getElementById(copyFrom) : null;
+    const link = copyLink ? new URL(`#${copyLink}`, location.href).href : undefined;
+    const status = button.querySelector('[role=status]')!;
+    try {
+      // innerText keeps one line per listing line; the numbers come from CSS and are never part of it.
+      await navigator.clipboard.writeText(link ?? copy ?? source?.innerText ?? '');
+      button.dataset.state = 'done';
+      status.textContent = done;
+    } catch {
+      status.textContent = failed;
+    }
+    setTimeout(() => { delete button.dataset.state; status.textContent = ''; }, 2000);
+  });
+</script>

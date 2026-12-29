@@ -1,0 +1,29 @@
+---
+/** Where this page is. The last step is the page itself. */
+import Icon from '../ui/Icon.astro';
+import type { Crumb } from './types';
+import { t } from '../../lib/i18n';
+import { href } from '../../lib/url';
+
+interface Props { crumbs: Crumb[] }
+const { crumbs } = Astro.props;
+---
+<nav class="crumbs" aria-label={t('shell.breadcrumbs')} data-pagefind-ignore>
+  <ol role="list">
+    {crumbs.map((crumb, i) => (
+      <li class:list={{ 'is-code': crumb.code }}>
+        {i > 0 && <Icon name="chevron" size={10} />}
+        {crumb.url ? <a href={href(crumb.url)}>{crumb.label}</a> : <span aria-current="page">{crumb.label}</span>}
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<style>
+  .crumbs { margin-bottom: var(--s4); color: var(--ink-3); font-size: var(--text-sm); }
+  ol { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); }
+  li { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; overflow-wrap: anywhere; }
+  .is-code { font-family: var(--mono); font-size: var(--text-xs); }
+  a { color: var(--ink-2); text-decoration: none; }
+  a:hover { color: var(--ink); text-decoration: underline; }
+</style>

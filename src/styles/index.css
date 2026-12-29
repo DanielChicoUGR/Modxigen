@@ -1,0 +1,8 @@
+/* Layers keep the order whatever a page imports. Component styles are outside layers, so they win without tricks. */
+@layer tokens, base, prose, code, parts, print;
+@import './tokens.css';
+@import './base.css';
+@import './prose.css';
+@import './code.css';
+@import './reference.css';
+@import './print.css';

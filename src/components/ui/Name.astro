@@ -1,0 +1,6 @@
+---
+/** An identifier or path that may be long: it breaks at "::", "/", "_" and capitals, not in the middle of a word. */
+interface Props { text: string }
+const parts = Astro.props.text.split(/(?<=::|[/_.,<])|(?<=[a-z\d])(?=[A-Z])/);
+---
+{parts.map((part, i) => <>{i > 0 && <wbr />}{part}</>)}

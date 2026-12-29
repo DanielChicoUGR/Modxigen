@@ -1,0 +1,57 @@
+---
+/** Left column: the page's own navigation (default slot). As a drawer it also holds sections, links and theme. */
+import Icon from '../ui/Icon.astro';
+import ThemeToggle from './ThemeToggle.astro';
+import type { Frame } from './types';
+import { t } from '../../lib/i18n';
+import { href } from '../../lib/url';
+
+interface Props { frame: Frame; section?: string; hasNav: boolean }
+const { frame, section, hasNav } = Astro.props;
+const { sections, repository, links = [] } = frame;
+const external = [...links, ...(repository ? [{ label: t('nav.repository'), href: repository }] : [])];
+---
+<nav id="site-nav" class="side" popover aria-label={t('shell.nav')} data-empty={!hasNav || undefined} data-pagefind-ignore>
+  <div class="side-head">
+    <ThemeToggle />
+    <button type="button" class="icon-button" popovertarget="site-nav" popovertargetaction="hide" aria-label={t('shell.close')} autofocus><Icon name="close" size={20} /></button>
+  </div>
+  <ul class="side-sections" role="list">
+    {sections.map((s) => <li><a href={href(s.url)} aria-current={s.id === section ? 'true' : undefined}>{s.label}</a></li>)}
+  </ul>
+  <slot />
+  {external.length > 0 && <ul class="side-links" role="list">{external.map((l) => <li><a href={l.href} rel="external">{l.label}</a></li>)}</ul>}
+</nav>
+{/* Before the first paint, so the tree does not jump to the current page after it. */}
+<script is:inline>
+  {
+    const nav = document.getElementById('site-nav');
+    const current = nav.querySelector('[aria-current=page]');
+    if (current) nav.scrollTop = current.getBoundingClientRect().top - nav.getBoundingClientRect().top - nav.clientHeight / 3;
+  }
+</script>
+
+<style>
+  .side { margin: 0; border: 0; padding: var(--s4); color: var(--ink); background: var(--page); overflow-y: auto; overscroll-behavior: contain; }
+
+  @media (width < 64rem) {
+    .side { position: fixed; inset: 0 auto 0 0; width: min(22rem, 88vw); height: 100dvh; max-height: none; box-shadow: var(--shadow); }
+    .side::backdrop { background: rgb(0 0 0 / 0.45); }
+    .side-head { display: flex; justify-content: space-between; margin: calc(var(--s2) * -1) calc(var(--s2) * -1) var(--s2); }
+    .side-sections { margin-bottom: var(--s5); }
+    .side-sections a { display: block; padding: 0.6rem var(--s3); border-radius: var(--radius); color: var(--ink); font-weight: 500; text-decoration: none; }
+    .side-sections a:hover { background: var(--band); }
+    .side-sections a[aria-current] { background: var(--band-strong); font-weight: 650; }
+    .side-links { margin-top: var(--s5); }
+    .side-links a { display: block; padding: 0.6rem var(--s3); color: var(--ink-2); }
+  }
+  @media (width >= 64rem) {
+    .side {
+      position: sticky; inset: auto; top: var(--bar); display: block; width: auto; height: calc(100dvh - var(--bar)); max-height: none;
+      padding: var(--s4) var(--s3) var(--s7);
+    }
+    .side[data-empty], .side-head, .side-sections, .side-links { display: none; }
+  }
+  .side :global(h2) { margin: var(--s5) var(--s2) var(--s2); font-size: var(--text-sm); font-weight: 650; letter-spacing: 0; }
+  .side :global(h2:first-of-type) { margin-top: 0; }
+</style>

@@ -1,0 +1,64 @@
+---
+/** The document itself: head, fonts, theme without flash, skip link. Pages use Docs.astro; this is for bare pages. */
+import '../styles/index.css';
+import type { Frame } from '../components/shell/types';
+import { href } from '../lib/url';
+import { t } from '../lib/i18n';
+
+interface Props {
+  /** Page title without the project name, which is added. */
+  title: string;
+  description?: string;
+  frame: Frame;
+}
+const { title, description, frame } = Astro.props;
+const { project, accent } = frame;
+const fullTitle = title === project.name ? title : `${title} · ${project.name}`;
+
+// Declared here and not in a stylesheet because the URLs depend on the deployment base.
+const latin = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
+const latinExt = 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF';
+const fontUrl = (family: string, set: string, style: string) => href(`/fonts/${family}-${set}-wght-${style}.woff2`);
+const face = (name: string, family: string, style: string, weights: string) =>
+  ([['latin-ext', latinExt], ['latin', latin]] as const).map(([set, range]) =>
+    `@font-face{font-family:"${name}";font-style:${style};font-weight:${weights};font-display:swap;src:url(${fontUrl(family, set, style)}) format("woff2");unicode-range:${range}}`).join('');
+const fonts = face('Schibsted Grotesk', 'schibsted-grotesk', 'normal', '400 900')
+  + face('Schibsted Grotesk', 'schibsted-grotesk', 'italic', '400 900')
+  + face('Reddit Mono', 'reddit-mono', 'normal', '200 900');
+---
+<!doctype html>
+<html lang={project.lang} style={accent ? `--accent:${accent}` : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    {description && <meta name="description" content={description} />}
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:site_name" content={project.name} />
+    <meta property="og:type" content="website" />
+    {description && <meta property="og:description" content={description} />}
+    {Astro.site && <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />}
+    <link rel="icon" href={href(project.logo ? `/assets/${project.logo}` : '/favicon.svg')} />
+    <link rel="preload" href={fontUrl('schibsted-grotesk', 'latin', 'normal')} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={fontUrl('reddit-mono', 'latin', 'normal')} as="font" type="font/woff2" crossorigin />
+    <style is:inline set:html={fonts}></style>
+    {/* Before the first paint: the reader's theme, and the sign that scripts run. */}
+    <script is:inline>
+      document.documentElement.dataset.js = '';
+      try {
+        const theme = localStorage.getItem('modxigen-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#content">{t('shell.skip')}</a>
+    <slot />
+  </body>
+</html>
+
+<style>
+  .skip { position: fixed; top: var(--s2); left: var(--s2); z-index: 100; padding: var(--s2) var(--s4); background: var(--fill); color: var(--on-fill); border-radius: var(--radius); }
+  .skip:not(:focus) { translate: 0 -200%; }
+</style>

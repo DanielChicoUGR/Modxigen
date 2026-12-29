@@ -1,0 +1,13 @@
+---
+/** Switches between light and dark. Going back to what the system uses forgets the choice, so the site follows it again. */
+import Icon from '../ui/Icon.astro';
+import { t } from '../../lib/i18n';
+---
+<button type="button" class="icon-button theme" data-theme-toggle data-needs-js data-to-dark={t('theme.toDark')} data-to-light={t('theme.toLight')} aria-label={t('theme.toDark')}>
+  <Icon name="moon" size={18} class="theme-moon" /><Icon name="sun" size={18} class="theme-sun" />
+</button>
+
+<style>
+  .theme :global(.theme-sun), .theme[data-shown='dark'] :global(.theme-moon) { display: none; }
+  .theme[data-shown='dark'] :global(.theme-sun) { display: block; }
+</style>

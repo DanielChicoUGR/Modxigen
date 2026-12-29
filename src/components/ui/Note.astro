@@ -1,0 +1,37 @@
+---
+/** A note the author wrote in the docs: warning, deprecated, bug… The default slot is its rich text. */
+import Icon from './Icon.astro';
+import type { IconName } from './icons';
+import type { NoteKind } from '../../model/types';
+import { t } from '../../lib/i18n';
+
+interface Props { kind: NoteKind; title?: string }
+const { kind, title = t(`note.${kind}`) } = Astro.props;
+
+const looks: Record<NoteKind, { icon: IconName; tone: 'plain' | 'info' | 'caution' | 'danger' }> = {
+  note: { icon: 'info', tone: 'info' },
+  remark: { icon: 'remark', tone: 'plain' },
+  important: { icon: 'info', tone: 'info' },
+  attention: { icon: 'warning', tone: 'caution' },
+  warning: { icon: 'warning', tone: 'caution' },
+  deprecated: { icon: 'deprecated', tone: 'danger' },
+  bug: { icon: 'bug', tone: 'danger' },
+  todo: { icon: 'todo', tone: 'plain' },
+  test: { icon: 'test', tone: 'plain' },
+  custom: { icon: 'remark', tone: 'plain' },
+};
+const look = looks[kind];
+---
+<div class="note" data-tone={look.tone} role="note">
+  <p class="note-title"><Icon name={look.icon} /><slot name="title">{title}</slot></p>
+  <div class="note-body"><slot /></div>
+</div>
+
+<style>
+  .note { --tone: var(--ink-2); padding: var(--s3) var(--s4); background: var(--ground, var(--band)); border-radius: var(--radius); }
+  .note[data-tone='info'] { --tone: var(--info); --ground: var(--info-ground); }
+  .note[data-tone='caution'] { --tone: var(--caution); --ground: var(--caution-ground); }
+  .note[data-tone='danger'] { --tone: var(--danger); --ground: var(--danger-ground); }
+  .note-title { display: flex; align-items: center; gap: var(--s2); color: var(--tone); font-weight: 650; }
+  .note-body > :global(* + *) { margin-top: var(--s2); }
+</style>

@@ -1,0 +1,105 @@
+/*
+ * Every color, size and font of the site. Colors are written once per role as light-dark(light, dark).
+ * Hues come from --accent, so a project that sets its own accent also re-tints paper, bands and ink.
+ * Lightness is fixed here, never taken from the accent: that is what keeps the contrast in both themes.
+ */
+@layer tokens {
+  :root {
+    color-scheme: light dark;
+    --accent: oklch(0.5 0.1 158);
+
+    /* Paper */
+    --page: light-dark(oklch(from var(--accent) 0.995 min(c, 0.002) h), oklch(from var(--accent) 0.185 min(c, 0.012) h));
+    --band: light-dark(oklch(from var(--accent) 0.968 min(c, 0.014) h), oklch(from var(--accent) 0.225 min(c, 0.018) h));
+    --band-strong: light-dark(oklch(from var(--accent) 0.932 min(c, 0.026) h), oklch(from var(--accent) 0.285 min(c, 0.03) h));
+    --raised: light-dark(oklch(from var(--accent) 1 0 h), oklch(from var(--accent) 0.24 min(c, 0.016) h));
+    --line: light-dark(oklch(from var(--accent) 0.87 min(c, 0.018) h), oklch(from var(--accent) 0.35 min(c, 0.02) h));
+    /* Edge of controls: 3:1 on the page. */
+    --edge: light-dark(oklch(from var(--accent) 0.62 min(c, 0.025) h), oklch(from var(--accent) 0.56 min(c, 0.025) h));
+
+    /* Ink */
+    --ink: light-dark(oklch(from var(--accent) 0.23 min(c, 0.02) h), oklch(from var(--accent) 0.92 min(c, 0.01) h));
+    --ink-2: light-dark(oklch(from var(--accent) 0.4 min(c, 0.02) h), oklch(from var(--accent) 0.8 min(c, 0.014) h));
+    --ink-3: light-dark(oklch(from var(--accent) 0.49 min(c, 0.02) h), oklch(from var(--accent) 0.71 min(c, 0.016) h));
+
+    /* Accent as ink, and as a fill with its own ink */
+    --link: light-dark(oklch(from var(--accent) 0.43 min(c, 0.12) h), oklch(from var(--accent) 0.82 min(c, 0.11) h));
+    --link-line: color-mix(in oklab, var(--link) 38%, transparent);
+    --fill: light-dark(oklch(from var(--accent) 0.4 min(c, 0.1) h), oklch(from var(--accent) 0.84 min(c, 0.1) h));
+    --on-fill: light-dark(oklch(1 0 0), oklch(from var(--accent) 0.2 min(c, 0.03) h));
+    --focus: var(--link);
+
+    /* The one thing the reader was sent to: target line, target member, search hit */
+    --mark: light-dark(oklch(0.94 0.105 98), oklch(0.37 0.07 92));
+
+    /* Notes */
+    --info-ground: light-dark(oklch(0.96 0.02 240), oklch(0.26 0.035 245));
+    --caution-ground: light-dark(oklch(0.96 0.045 88), oklch(0.27 0.035 82));
+    --danger-ground: light-dark(oklch(0.955 0.025 22), oklch(0.265 0.045 22));
+    --info: light-dark(oklch(0.45 0.1 245), oklch(0.8 0.09 240));
+    --caution: light-dark(oklch(0.47 0.1 65), oklch(0.83 0.11 80));
+    --danger: light-dark(oklch(0.47 0.16 27), oklch(0.79 0.11 25));
+
+    /* Code: one variable per TokenClass of the model */
+    --code-comment: light-dark(oklch(from var(--accent) 0.48 min(c, 0.02) h), oklch(from var(--accent) 0.72 min(c, 0.02) h));
+    --code-keyword: light-dark(oklch(0.44 0.13 255), oklch(0.8 0.09 250));
+    --code-flow: light-dark(oklch(0.45 0.15 5), oklch(0.8 0.1 5));
+    --code-type: light-dark(oklch(0.43 0.075 205), oklch(0.83 0.075 200));
+    --code-preprocessor: light-dark(oklch(0.46 0.12 340), oklch(0.8 0.09 345));
+    --code-string: light-dark(oklch(0.45 0.09 60), oklch(0.83 0.085 75));
+    --code-char: var(--code-string);
+    --code-number: light-dark(oklch(0.47 0.13 38), oklch(0.8 0.1 45));
+
+    /* Diagrams: SVG parts take these through currentColor-like variables */
+    --diagram-node: var(--raised);
+    --diagram-node-line: var(--edge);
+    --diagram-node-ink: var(--ink);
+    --diagram-root: var(--fill);
+    --diagram-root-ink: var(--on-fill);
+    --diagram-external: var(--band);
+    --diagram-external-ink: var(--ink-3);
+    --diagram-edge: var(--ink-3);
+    --diagram-protected: var(--caution);
+    --diagram-private: var(--danger);
+    --diagram-template: var(--info);
+
+    /* Type */
+    --sans: "Schibsted Grotesk", "Schibsted Fallback", system-ui, sans-serif;
+    --mono: "Reddit Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --text-xs: 0.8125rem;
+    --text-sm: 0.875rem;
+    --text-md: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.375rem;
+    --text-2xl: clamp(1.625rem, 1.3rem + 1.1vw, 2.125rem);
+    /* The mono is wide and tall next to the sans: 0.93 evens them out in running text. */
+    --mono-scale: 0.93em;
+    --measure: 43rem;
+
+    /* Space: 4 8 12 16 24 32 48 72 */
+    --s1: 0.25rem;
+    --s2: 0.5rem;
+    --s3: 0.75rem;
+    --s4: 1rem;
+    --s5: 1.5rem;
+    --s6: 2rem;
+    --s7: 3rem;
+    --s8: 4.5rem;
+
+    --radius: 3px;
+    /* Column for line numbers and kind marks, at the same x on reference and source pages. */
+    --gutter: 4.5rem;
+    --hang-left: var(--gutter);
+    --hang-right: 2rem;
+    --bar: 3.5rem;
+    --shadow: 0 1px 2px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.5)), 0 12px 32px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.55));
+  }
+
+  :root[data-theme='light'] { color-scheme: light; }
+  :root[data-theme='dark'] { color-scheme: dark; }
+
+  /* Below this width the gutter would cost too much reading room. */
+  @media (width < 48rem) {
+    :root { --gutter: 0rem; --hang-left: 1rem; --hang-right: 1rem; }
+  }
+}

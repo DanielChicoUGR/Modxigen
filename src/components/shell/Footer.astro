@@ -1,0 +1,25 @@
+---
+/** The project first; who made the site, in small. */
+import type { Frame } from './types';
+import { t } from '../../lib/i18n';
+
+interface Props { frame: Frame }
+const { project, generator, links = [], repository } = Astro.props.frame;
+const external = [...links, ...(repository ? [{ label: t('nav.repository'), href: repository }] : [])];
+const [before, middle, after] = t('shell.generated', { modxigen: '|', doxygen: '|' }).split('|');
+---
+<footer class="foot" data-pagefind-ignore>
+  <p><strong>{project.name}</strong>{project.number && ` ${project.number}`}</p>
+  {external.length > 0 && <ul role="list">{external.map((l) => <li><a href={l.href} rel="external">{l.label}</a></li>)}</ul>}
+  <p class="foot-made" title={generator && `ModXigen ${generator.modxigen}, Doxygen ${generator.doxygen}`}>{before}<a href="https://github.com/DanielChicoUGR/Modxigen">ModXigen</a>{middle}<a href="https://www.doxygen.nl/">Doxygen</a>{after}</p>
+</footer>
+
+<style>
+  .foot { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); padding: var(--s5) var(--hang-right) var(--s5) var(--hang-left); color: var(--ink-3); font-size: var(--text-sm); }
+  strong { color: var(--ink-2); font-weight: 600; }
+  ul { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); }
+  .foot-made { margin-left: auto; }
+  a { color: inherit; }
+  a:hover { color: var(--ink); }
+  @media (width < 48rem) { .foot-made { margin-left: 0; flex-basis: 100%; } }
+</style>

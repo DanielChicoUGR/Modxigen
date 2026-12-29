@@ -1,0 +1,56 @@
+/* Rich text written by the project's authors: everything inside .prose. */
+@layer prose {
+  .prose { max-width: var(--measure); }
+  .prose > * + * { margin-top: var(--s4); }
+  .prose > :is(h2, h3, h4, h5, h6) + * { margin-top: var(--s2); }
+  .prose > * + h2 { margin-top: var(--s7); }
+  .prose > * + h3 { margin-top: var(--s6); }
+  .prose > * + :is(h4, h5, h6) { margin-top: var(--s5); }
+
+  /* Code, tables and figures may use the whole column when there is one: the container opts in. */
+  .prose-wide { max-width: none; }
+  .prose-wide > :not(.listing-box, .table-box, figure) { max-width: var(--measure); }
+  .prose-wide > .listing-box { max-width: 64rem; }
+
+  .prose :is(ul, ol) { padding-left: 1.5em; }
+  .prose li + li { margin-top: var(--s1); }
+  .prose li > * + * { margin-top: var(--s2); }
+  .prose li::marker { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .prose li:has(> input[type='checkbox']) { list-style: none; margin-left: -1.5em; }
+  .prose li > input[type='checkbox'] { margin: 0 0.5em 0 0; accent-color: var(--fill); }
+  .prose li > input[type='checkbox'] + p { display: inline; }
+
+  .prose dl { display: grid; gap: var(--s3); }
+  .prose dt { font-weight: 600; }
+  .prose dd { padding-left: var(--s5); }
+
+  .prose :not(pre, a, h1, h2, h3, h4, h5, h6) > code { padding: 0.1em 0.3em; border-radius: var(--radius); background: var(--band); }
+
+  .prose blockquote { padding-left: var(--s5); color: var(--ink-2); font-style: italic; }
+
+  .prose :is(h2, h3, h4, h5, h6) .self-link { margin-left: 0.4em; }
+
+  .prose details { padding: var(--s3) var(--s4); background: var(--band); }
+  .prose details > summary { font-weight: 600; }
+  .prose details > summary ~ * { margin-top: var(--s3); }
+
+  figure { display: grid; gap: var(--s2); }
+  figcaption, .prose caption { color: var(--ink-3); font-size: var(--text-sm); text-align: left; }
+
+  /* Tables scroll inside their box, never the page. Rows are bands, like the listing. */
+  .table-box { max-width: 100%; overflow-x: auto; }
+  table { border-collapse: collapse; font-size: var(--text-sm); line-height: 1.5; }
+  .prose table { min-width: min(100%, 28rem); }
+  caption { padding-bottom: var(--s2); }
+  th, td { padding: var(--s2) var(--s4) var(--s2) var(--s3); text-align: left; vertical-align: top; }
+  th { font-weight: 600; }
+  th:has(~ th) { white-space: nowrap; }
+  tr:nth-child(even) > td, tr:nth-child(even) > th { background: var(--band); }
+  :is(td, th) > * + * { margin-top: var(--s2); }
+
+  .self-link { color: var(--ink-3); text-decoration: none; opacity: 0; }
+  :is(h1, h2, h3, h4, h5, h6, .signature):hover .self-link, .self-link:focus-visible { opacity: 1; }
+  @media (hover: none) { .self-link { opacity: 1; } }
+
+  .prose :is(h2, h3, h4, h5, h6):target { background: var(--mark); box-shadow: 0 0 0 var(--s1) var(--mark); }
+}

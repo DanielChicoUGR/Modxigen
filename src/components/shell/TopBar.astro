@@ -1,0 +1,84 @@
+---
+/** Project, sections, search and theme. On narrow screens: menu, project, search, outline. */
+import Icon from '../ui/Icon.astro';
+import ThemeToggle from './ThemeToggle.astro';
+import type { Frame } from './types';
+import { t } from '../../lib/i18n';
+import { href } from '../../lib/url';
+
+interface Props { frame: Frame; section?: string; hasOutline: boolean }
+const { frame, section, hasOutline } = Astro.props;
+const { project, sections, repository, links = [] } = frame;
+const external = [...links, ...(repository ? [{ label: t('nav.repository'), href: repository }] : [])];
+---
+<header class="bar" data-pagefind-ignore>
+  <button type="button" class="icon-button bar-menu" popovertarget="site-nav" aria-label={t('shell.menu.open')}><Icon name="menu" size={20} /></button>
+  <a class="brand" href={href('/')}>
+    {project.logo && <img src={href(`/assets/${project.logo}`)} alt="" />}
+    <span class="brand-name">{project.name}</span>
+    {project.number && <span class="brand-version" title={t('shell.version', { version: project.number })}>{project.number}</span>}
+  </a>
+  <nav class="bar-sections" aria-label={t('shell.sections')}>
+    {sections.map((s) => <a href={href(s.url)} aria-current={s.id === section ? 'true' : undefined}>{s.label}</a>)}
+  </nav>
+  <button type="button" class="bar-search" data-search-open data-needs-js aria-label={t('search.label')}>
+    <Icon name="search" /><span>{t('search.open')}</span><kbd aria-hidden="true">/</kbd>
+  </button>
+  {external.length > 0 && (
+    <nav class="bar-links" aria-label={t('shell.links')}>
+      {external.map((l) => <a href={l.href} rel="external">{l.label}</a>)}
+    </nav>
+  )}
+  <span class="bar-theme"><ThemeToggle /></span>
+  {hasOutline && (
+    <button type="button" class="icon-button bar-outline" popovertarget="page-outline" aria-label={t('shell.outline')}><Icon name="outline" size={20} /></button>
+  )}
+</header>
+
+<style>
+  .bar {
+    position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--s1);
+    height: var(--bar); padding-inline: var(--s2) max(var(--s2), env(safe-area-inset-right));
+    background: var(--page); border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: var(--s2); min-width: 0; flex: 1; padding: var(--s2) var(--s1); color: var(--ink); text-decoration: none; }
+  .brand img { flex: none; height: 1.75rem; width: auto; max-width: 7.5rem; object-fit: contain; border-radius: var(--radius); }
+  /* Most logos are drawn for white paper: on the dark theme they get a piece of it. */
+  :global(:root[data-theme='dark']) .brand img { background: #fff; padding: 2px; }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme='light'])) .brand img { background: #fff; padding: 2px; } }
+  .brand-name { overflow: hidden; font-size: var(--text-lg); font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; text-overflow: ellipsis; }
+  .brand-version { flex: none; color: var(--ink-3); font-size: var(--text-sm); }
+  .bar-sections, .bar-links, .bar-theme { display: none; }
+  .bar-search { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--ink-2); cursor: pointer; }
+  .bar-search:hover { background: var(--band-strong); }
+  .bar-search span, .bar-search kbd { display: none; }
+  .bar-theme { margin-left: var(--s1); }
+
+  @media (width >= 48rem) {
+    .bar { padding-inline: var(--s4); gap: var(--s2); }
+    .bar-theme { display: block; }
+    .bar-search { display: flex; align-items: center; justify-content: flex-start; gap: var(--s2); width: 15rem; height: 2.25rem; padding: 0 var(--s2) 0 var(--s3); border: 1px solid var(--edge); background: var(--raised); color: var(--ink-3); font-size: var(--text-sm); }
+    .bar-search span { display: block; flex: 1; text-align: left; }
+    .bar-search kbd { display: block; min-width: 1.4rem; padding: 0 0.3rem; border-radius: 2px; background: var(--band-strong); color: var(--ink-2); font-size: var(--text-xs); line-height: 1.4rem; text-align: center; }
+  }
+  @media (width >= 64rem) {
+    .bar { padding-left: 0; }
+    .bar-menu { display: none; }
+    /* The name takes the width of the navigation column, so the sections start where the content starts. */
+    .brand { flex: 0 1 auto; min-width: 17rem; padding-left: var(--s5); }
+    .bar-search { flex: 0 1 11rem; min-width: 2.75rem; margin-left: auto; overflow: hidden; }
+    .bar-sections { display: flex; flex: none; align-self: stretch; padding-left: calc(var(--gutter) - var(--s3) - var(--s2)); }
+    .bar-sections a { position: relative; display: flex; align-items: center; padding: 0 var(--s3); color: var(--ink-2); font-size: var(--text-sm); font-weight: 500; text-decoration: none; }
+    .bar-sections a:hover { color: var(--ink); background: var(--band); }
+    .bar-sections a[aria-current] { color: var(--ink); font-weight: 650; }
+    .bar-sections a[aria-current]::after { content: ''; position: absolute; inset: auto var(--s3) -1px; height: 3px; background: var(--fill); }
+  }
+  @media (width >= 80rem) {
+    .bar-outline { display: none; }
+    .bar-search { flex-basis: 20rem; }
+    .bar-links { display: flex; }
+    .bar-links a { padding: var(--s2); color: var(--ink-2); font-size: var(--text-sm); text-decoration: none; white-space: nowrap; }
+    .bar-links a:hover { color: var(--ink); text-decoration: underline; }
+  }
+  @media (width >= 110rem) { .brand { min-width: 20rem; } }
+</style>

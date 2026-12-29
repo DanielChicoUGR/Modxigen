@@ -1,0 +1,87 @@
+/* Elements and the few shared controls. */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html {
+    background: var(--page);
+    color: var(--ink);
+    font: 400 var(--text-md) / 1.6 var(--sans);
+    font-variant-ligatures: common-ligatures;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-top: calc(var(--bar) + var(--s4));
+    scrollbar-color: var(--edge) transparent;
+  }
+
+  body { margin: 0; min-height: 100dvh; overflow-wrap: break-word; }
+
+  h1, h2, h3, h4, h5, h6 { margin: 0; font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+  h1 { font-size: var(--text-2xl); }
+  h2 { font-size: var(--text-xl); }
+  h3 { font-size: var(--text-lg); }
+  h4, h5, h6 { font-size: var(--text-md); letter-spacing: 0; }
+
+  p, ul, ol, dl, dd, figure, pre, blockquote { margin: 0; }
+  ul[role='list'], ol[role='list'] { padding: 0; list-style: none; }
+
+  /* A code title never breaks inside a word unless nothing else fits. */
+  code, kbd, samp, pre { font-family: var(--mono); font-variant-ligatures: none; }
+  code { font-size: var(--mono-scale); overflow-wrap: anywhere; }
+  pre code { font-size: inherit; overflow-wrap: normal; }
+
+  a { color: var(--link); text-decoration-line: underline; text-decoration-color: var(--link-line); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius); }
+  ::selection { background: var(--mark); color: var(--ink); }
+  mark { background: var(--mark); color: inherit; border-radius: 2px; }
+
+  img, svg, video { max-width: 100%; height: auto; }
+  svg { vertical-align: middle; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  summary { cursor: pointer; }
+  hr { border: 0; height: 1px; background: var(--line); margin: 0; }
+
+  [hidden] { display: none !important; }
+
+  .button {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+    min-height: 2.5rem; padding: 0 var(--s4);
+    border: 1px solid var(--edge); border-radius: var(--radius);
+    background: transparent; color: var(--ink);
+    font-size: var(--text-sm); font-weight: 550; text-decoration: none; cursor: pointer;
+  }
+  .button:hover { background: var(--band-strong); }
+  .button[data-main] { border-color: var(--fill); background: var(--fill); color: var(--on-fill); }
+  .button[data-main]:hover { background: color-mix(in oklab, var(--fill) 88%, var(--ink)); }
+
+  .icon-button {
+    display: inline-grid; place-items: center; flex: none;
+    width: 2.5rem; height: 2.5rem; padding: 0;
+    border: 0; border-radius: var(--radius); background: transparent; color: var(--ink-2); cursor: pointer;
+  }
+  .icon-button:hover { background: var(--band-strong); color: var(--ink); }
+
+  .field {
+    width: 100%; min-height: 2.5rem; padding: 0 var(--s3);
+    border: 1px solid var(--edge); border-radius: var(--radius); background: var(--raised);
+  }
+  .field::placeholder { color: var(--ink-3); opacity: 1; }
+
+  @media (pointer: coarse) {
+    .button, .icon-button, .field { min-height: 2.75rem; }
+    .icon-button { min-width: 2.75rem; }
+  }
+
+  .visually-hidden:not(:focus-within) {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+
+  /* Controls that only work with JavaScript stay out of the page without it. */
+  html:not([data-js]) [data-needs-js] { display: none !important; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    a, .button, .icon-button { transition: background-color 120ms, color 120ms, text-decoration-color 120ms; }
+  }
+}

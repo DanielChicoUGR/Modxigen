@@ -1,0 +1,16 @@
+---
+/** Says that there is nothing here and what to do next. Actions go in the default slot. */
+interface Props { title: string; text?: string }
+const { title, text } = Astro.props;
+---
+<div class="empty">
+  <p class="empty-title">{title}</p>
+  {text && <p>{text}</p>}
+  {Astro.slots.has('default') && <div class="empty-actions"><slot /></div>}
+</div>
+
+<style>
+  .empty { display: grid; gap: var(--s2); max-width: var(--measure); color: var(--ink-2); }
+  .empty-title { color: var(--ink); font-size: var(--text-lg); font-weight: 600; }
+  .empty-actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s3); }
+</style>
