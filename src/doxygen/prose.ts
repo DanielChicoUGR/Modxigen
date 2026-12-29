@@ -10,7 +10,7 @@ import { CHARACTERS } from './characters';
 import { snippet, textLines } from './code';
 import type { Assets } from './files';
 import type { Words } from './words';
-import { child, children, elements, field, isEl, textOf, type El, type Node } from './xml';
+import { child, children, decode, elements, field, isEl, textOf, type El, type Node } from './xml';
 
 type Piece = { inline: Inline } | { block: Block };
 
@@ -232,7 +232,7 @@ export class Prose {
         return id ? [{ inline: { t: 'anchor', id } }] : [];
       }
       case 'linebreak': return [{ inline: { t: 'br' } }];
-      case 'emoji': return [text(attrs.unicode ?? attrs.name ?? '')];
+      case 'emoji': return [text(decode(attrs.unicode ?? attrs.name ?? ''))]; // Doxygen escapes it twice.
       case 'formula': return [{ inline: formula(textOf(el).trim()) }];
       case 'image': return this.image(el);
       case 'javadocliteral': return [text(collapse(textOf(el)))];
@@ -439,7 +439,7 @@ function wrap(pieces: Piece[], make: (c: Inline[]) => Inline): Piece[] {
 }
 
 const mapInlines = (pieces: Piece[], change: (inline: Inline) => Inline[]): Piece[] =>
-  pieces.flatMap((piece) => ('inline' in piece ? change(piece.inline).map((inline) => ({ inline })) : [piece]));
+  pieces.flatMap((piece): Piece[] => ('inline' in piece ? change(piece.inline).map((inline) => ({ inline })) : [piece]));
 
 function unlink(inline: Inline): Inline[] {
   if (inline.t === 'ref' || inline.t === 'link') return inline.c.flatMap(unlink);
@@ -460,6 +460,8 @@ function formula(source: string): Inline {
   return { t: 'math', tex: tex.trim(), display: true };
 }
 
+const onlyAnchors = (inlines: Inline[]): boolean => inlines.every((inline) => inline.t === 'anchor');
+
 /** Two repairs: Doxygen starts a new list after some checkboxes, and leaves anchors alone in a paragraph. */
 function joinBlocks(blocks: Block[]): Block[] {
   const out: Block[] = [];
@@ -468,7 +470,7 @@ function joinBlocks(blocks: Block[]): Block[] {
   for (const block of blocks) {
     const last = out[out.length - 1];
     if (isTasks(block) && isTasks(last)) last.items.push(...block.items);
-    else if (block.t === 'para' && last?.t === 'para' && last.c.every((inline) => inline.t === 'anchor')) last.c.push(...block.c);
+    else if (block.t === 'para' && last?.t === 'para' && onlyAnchors(last.c)) last.c.push(...block.c);
     else out.push(block);
   }
   return out;

@@ -45,8 +45,9 @@ export class Paths {
     if (this.root !== undefined && !isAbsolute(path) && existsSync(join(this.projectDir, path))) {
       full = resolve(this.projectDir, path);
     }
-    const inside = this.root !== undefined && isAbsolute(full) ? relative(this.root, full) || basename(this.root) : full;
-    return inside.replace(/\\/g, '/').replace(/^\.?\/+|\/+$/g, '');
+    const holds = this.root !== undefined && `${full}/`.startsWith(this.root === '/' ? '/' : `${this.root}/`);
+    const inside = holds ? relative(this.root!, full) || basename(this.root!) : full;
+    return inside.replace(/\\/g, '/').replace(/^(\.?\/)+|\/+$/g, '');
   }
 }
 

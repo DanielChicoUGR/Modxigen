@@ -3,7 +3,7 @@
 ![Tempo](docs/images/logo.svg "Three beats on a line")
 
 **Tempo** is a small C++20 library that runs tasks on a beat. You give it a clock, you add tasks with a period, and it
-calls each one when its time comes: no threads, no allocation after start-up and no surprises in tests, because time is
+calls each one when its time comes: no threads, no allocation between beats and no surprises in tests, because time is
 just another argument.
 
 ```cpp
@@ -19,7 +19,7 @@ scheduler.run_for(10_s);
 | Need                        | Tempo                               | A thread per timer |
 |:----------------------------|:-----------------------------------:|-------------------:|
 | Deterministic tests         | yes, with a tempo::ManualClock      | no                 |
-| Memory after start-up       | constant                            | grows              |
+| Memory between beats        | constant                            | grows              |
 | Two tasks at the same time  | ordered by tempo::Priority          | a race             |
 
 - [x] Periodic and one-shot tasks

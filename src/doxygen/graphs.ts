@@ -11,11 +11,11 @@ const KINDS: Record<GraphKind, string> = {
   collaboration: 'collaborationgraph',
 };
 
-function graph(el: El, owner: Id, resolve: Resolve): Graph | undefined {
+function graph(el: El, owner: Id, resolve: Resolve, name: (label: string) => string): Graph | undefined {
   const raw = children(el, 'node');
   const nodes = raw.map((node) => {
     const id = resolve(child(node, 'link')?.attrs.refid);
-    return { key: node.attrs.id ?? '', label: readableType(field(node, 'label') ?? ''), ...(id ? { id } : {}) };
+    return { key: node.attrs.id ?? '', label: name(readableType(field(node, 'label') ?? '')), ...(id ? { id } : {}) };
   });
   const root = nodes.find((node) => node.id === owner) ?? nodes[0];
   // A single node says nothing.
@@ -29,11 +29,14 @@ function graph(el: El, owner: Id, resolve: Resolve): Graph | undefined {
   return { root: root.key, nodes, edges };
 }
 
-export function graphs(compound: El, owner: Id, resolve: Resolve): Partial<Record<GraphKind, Graph>> {
+/** `name` has the last word on the label of a node. */
+export function graphs(
+  compound: El, owner: Id, resolve: Resolve, name: (label: string) => string,
+): Partial<Record<GraphKind, Graph>> {
   const found: Partial<Record<GraphKind, Graph>> = {};
   for (const kind of Object.keys(KINDS) as GraphKind[]) {
     const el = child(compound, KINDS[kind]);
-    const result = el && graph(el, owner, resolve);
+    const result = el && graph(el, owner, resolve, name);
     if (result) found[kind] = result;
   }
   return found;

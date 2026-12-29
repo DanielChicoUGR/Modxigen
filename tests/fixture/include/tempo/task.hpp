@@ -27,7 +27,7 @@ enum class Priority : std::uint8_t {
 };
 
 /** Where a task is in its life. See @ref life. */
-enum class TaskState {
+enum class TaskState : std::uint8_t {
     Waiting,    ///< Its next beat is in the future.
     Running,    ///< It is on the call stack right now.
     Done,       ///< It ran its last beat.

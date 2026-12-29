@@ -55,7 +55,7 @@ public:
      */
     bool cancel(TaskId id) noexcept;
 
-    /** State of a task. @param id Name returned by add(). @return TaskState::Done if it is unknown. */
+    /** State of a task. @param id Name returned by add(). @return TaskState::Done once the scheduler has forgotten it. */
     [[nodiscard]] TaskState state(TaskId id) const noexcept;
 
     /** Reports every beat to @p trace. @param trace Where to report, or `nullptr` to stop. */
@@ -70,21 +70,23 @@ protected:
      *
      * @param now  Current time.
      * @return Number of beats run.
+     * @pre It is not called from inside a task.
+     * @post The tasks that have ended leave their place free.
      *
      * @todo Report how late each beat was.
-     * @bug A task that throws leaves its state as TaskState::Running.
+     * @bug A task that throws stays in TaskState::Running for ever.
      */
     std::size_t run_due(Ticks now);
 
 private:
     /** A task and its place in time. */
     struct Entry {
-        TaskId id;                          ///< Name of the task.
-        std::unique_ptr<Task> task;         ///< The task itself.
-        Ticks due;                          ///< Instant of its next beat.
-        Ticks period;                       ///< Time between beats, or zero.
-        Priority priority;                  ///< Who goes first in a tie.
-        TaskState state;                    ///< Where it is in its life.
+        Ticks due;                   ///< Instant of its next beat.
+        Ticks period;                ///< Time between beats, or zero.
+        std::unique_ptr<Task> task;  ///< The task itself.
+        TaskId id;                   ///< Name of the task.
+        Priority priority;           ///< Who goes first in a tie.
+        TaskState state;             ///< Where it is in its life.
     };
 
     std::vector<Entry> entries_;   ///< In order of creation.

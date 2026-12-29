@@ -16,6 +16,7 @@ export type Inline =
   | { t: 'code' | 'em' | 'strong' | 'del' | 'u' | 'sub' | 'sup' | 'small'; c: Inline[] }
   /** Link to something documented here. `id` is always a key of `Site.urls`; unresolved refs become plain text. */
   | { t: 'ref'; id: Id; c: Inline[] }
+  /** Web address or, for a file of the project that is not documented, its path without a leading "/": "scripts/run.sh". */
   | { t: 'link'; href: string; c: Inline[] }
   /** `caption` is the text the author wants to see under the image; `alt` repeats it if there is nothing better. */
   | { t: 'image'; src: string; alt: string; width?: string; height?: string; caption?: string }

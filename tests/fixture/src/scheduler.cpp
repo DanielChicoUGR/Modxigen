@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <stdexcept>
+#include <tuple>
 #include <utility>
 
 #include "tempo/trace.hpp"
@@ -53,7 +54,7 @@ SchedulerBase::SchedulerBase(std::size_t capacity) : capacity_(capacity) {
 TaskId SchedulerBase::add(std::unique_ptr<Task> task, Ticks first, Ticks period, Priority priority) {
     if (!task || period < Ticks{}) throw std::invalid_argument("a task needs a body and a period");
     if (entries_.size() == capacity_) throw CapacityError("the scheduler is full");
-    entries_.push_back({next_id_, std::move(task), first, period, priority, TaskState::Waiting});
+    entries_.push_back({first, period, std::move(task), next_id_, priority, TaskState::Waiting});
     return next_id_++;
 }
 
@@ -82,7 +83,7 @@ std::size_t SchedulerBase::run_due(Ticks now) {
             };
             return rank(a) < rank(b);
         });
-        if (next == entries_.end() || next->state != TaskState::Waiting || next->due > now) return beats;
+        if (next == entries_.end() || next->state != TaskState::Waiting || next->due > now) break;
 
         next->state = TaskState::Running;
         const Ticks due = next->due;
@@ -98,6 +99,8 @@ std::size_t SchedulerBase::run_due(Ticks now) {
             next->state = TaskState::Done;
         }
     }
+    std::erase_if(entries_, [](const Entry& e) { return e.state == TaskState::Done || e.state == TaskState::Cancelled; });
+    return beats;
 }
 
 }  // namespace tempo

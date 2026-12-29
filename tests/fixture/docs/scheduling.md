@@ -19,7 +19,7 @@ so a late beat never pushes the next ones: errors do not add up. If the schedule
 
 @dotfile lifecycle.dot "States of a task and what moves it between them"
 
-A task goes from `Waiting` to `Running` and back until it is cancelled, or until its last beat. The states are the values
+A task goes from `Waiting` to `Running` and back, until it is cancelled, or until its last beat. The states are the values
 of tempo::TaskState.
 
 @anchor one-poll

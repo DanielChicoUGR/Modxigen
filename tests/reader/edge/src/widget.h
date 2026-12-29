@@ -1,3 +1,5 @@
+#include "names.hpp"
+
 /** A Qt widget. */
 class Widget : public QObject {
     Q_OBJECT

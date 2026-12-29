@@ -1,19 +1,23 @@
 # Storage {#storage-guide}
 
-The scheduler keeps its tasks in a tempo::RingBuffer whose capacity never changes. This page explains the layout, for
-readers who want to put Tempo on a very small machine.
+The scheduler keeps its tasks in one array whose capacity never changes. This page explains the layout, for readers who
+want to put Tempo on a very small machine. tempo::RingBuffer brings the same idea to your own data.
 
 @section layout Layout of an entry
 
 | Bytes  | Field    | Notes                                  |
 |-------:|----------|----------------------------------------|
-| 0&ndash;7   | due      | Ticks since the clock's epoch          |
+| 0&ndash;7   | due      | Ticks since the clock started          |
 | 8&ndash;15  | period   | 0 for one-shot tasks                   |
-| 16&ndash;19 | id       | H<sub>2</sub>-style subscripts are not used here |
+| 16&ndash;23 | task     | Pointer to what runs                   |
+| 24&ndash;27 | id       | 0 is never used                        |
+| 28     | priority | See @ref ties                          |
+| 29     | state    | See @ref life                          |
 
 <dl>
 <dt>Entry</dt>
-<dd>One scheduled task. Its size is 2<sup>5</sup> bytes on every platform.</dd>
+<dd>One scheduled task. It takes 2<sup>5</sup> bytes on a 64-bit machine, so its index is its offset shifted by
+log<sub>2</sub>&thinsp;32 = 5 bits.</dd>
 <dt>Slot</dt>
 <dd>A place for an entry. A slot is <em>free</em>, <strong>taken</strong> or <del>lost</del>: slots cannot be lost.</dd>
 </dl>

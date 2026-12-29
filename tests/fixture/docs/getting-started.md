@@ -38,6 +38,8 @@ int main() {
 }
 ```
 
+That is all: @emoji bulb your light blinks.
+
 @note tempo::Scheduler::run_for blocks the calling thread. To share the thread with something else, call
 tempo::Scheduler::poll from your own loop.
 
@@ -54,6 +56,10 @@ clock.advance(4_s);
 scheduler.poll();
 assert(beats == 8);
 ```
+
+The example @ref blink.cpp does the same step by step:
+
+@snippet blink.cpp replay
 
 The configuration used by the demo board is plain JSON:
 

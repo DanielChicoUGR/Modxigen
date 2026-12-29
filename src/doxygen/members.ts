@@ -72,7 +72,7 @@ function endOfArguments(args: string): number {
 const FLAGS = [
   'static', 'extern', 'constexpr', 'consteval', 'constinit', 'explicit', 'inline', 'mutable', 'thread_local', 'nodiscard',
   'final', 'sealed', 'new', 'optional', 'required', 'readonly', 'bound', 'constrained', 'transient', 'maybevoid',
-  'maybedefault', 'maybeambiguous', 'removable', 'readable', 'writable', 'initonly', 'gettable', 'settable',
+  'maybedefault', 'maybeambiguous', 'removable', 'initonly',
 ];
 const LEADING = /^(static|extern|constexpr|consteval|constinit|explicit|inline|mutable|thread_local|virtual|friend|final|abstract|synchronized)\s+/;
 
@@ -86,6 +86,12 @@ export function signature(el: El, resolve: Resolve): { type: Inline[]; suffix: s
     if (name) modifiers.add(`${accessor} ${name}`);
   }
 
+  for (const access of ['', 'private', 'protected']) {
+    for (const accessor of ['get', 'set']) {
+      if (el.attrs[`${access}${accessor}table`] === 'yes') modifiers.add(`${access} ${accessor}`.trim());
+    }
+  }
+
   // Some keywords are also in the type. They are badges already, so they are not repeated there.
   const type = linkedText(child(el, 'type'), resolve);
   const first = type[0];
@@ -94,6 +100,16 @@ export function signature(el: El, resolve: Resolve): { type: Inline[]; suffix: s
       if (match[1] !== 'friend') modifiers.add(match[1]!);
       first.v = first.v.slice(match[0].length);
     }
+  }
+
+  // With a trailing return type, the constraint of the function ends up glued to the type.
+  let constraint = '';
+  const end = type[type.length - 1];
+  if (end?.t === 'text') {
+    end.v = end.v.replace(/(?:^|\s+)requires\b.*$/s, (found) => {
+      constraint = found.trim();
+      return '';
+    });
   }
 
   const args = field(el, 'argsstring') ?? '';
@@ -109,6 +125,7 @@ export function signature(el: El, resolve: Resolve): { type: Inline[]; suffix: s
     suffix,
     bits && `: ${bits}`,
     thrown && !suffix.includes(thrown) && thrown,
+    constraint,
     requires && `requires ${requires}`,
   ];
   return { type: tidy(type), suffix: pieces.filter(Boolean).join(' '), modifiers: [...modifiers] };
@@ -133,6 +150,17 @@ export function splitEnums(section: Section): Section[] {
   const others = section.members.filter((member) => member.kind !== 'enum');
   return [{ ...section, members: others }, { ...section, kind: 'enums' as const, members: enums }].filter((part) => part.members.length);
 }
+
+const ACCESS_ORDER: Access[] = ['public', 'package', 'protected', 'private'];
+const KIND_ORDER: Section['kind'][] = [
+  'custom', 'types', 'enums', 'functions', 'slots', 'signals', 'events', 'properties', 'variables', 'macros', 'friends',
+];
+
+/** What a user of the class can touch goes first. Doxygen's own order starts with private data. */
+export const bySectionOrder = (a: Section, b: Section): number =>
+  ACCESS_ORDER.indexOf(a.access) - ACCESS_ORDER.indexOf(b.access)
+  || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind)
+  || Number(a.static) - Number(b.static);
 
 export function relatedIds(el: El, name: string, resolve: Resolve): Id[] {
   return Array.from(new Set(children(el, name).map((kid) => resolve(kid.attrs.refid)).filter((id): id is Id => !!id)));

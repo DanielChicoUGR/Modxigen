@@ -26,7 +26,7 @@ export const isAnonymous = (part: string): boolean => HIDDEN_NAMESPACE.test(part
 
 /** "std::vector< int >" is how Doxygen prints templates; nobody writes them like that. */
 export const tightenBrackets = (text: string): string =>
-  text.replace(/<\s+(?=\S)/g, '<').replace(/\s+>(?!=|\s*\d)/g, '>');
+  text.replace(/<\s+/g, '<').replace(/\s+>(?!=|\s*\d)/g, '>');
 
 /** One component of a qualified name. `anonymous` is the word for it in the language of the site. */
 function readablePart(part: string, anonymous: string): string {
