@@ -1,0 +1,33 @@
+# A plain Doxyfile, as any project would have it. ModXigen needs nothing else.
+PROJECT_NAME           = Tempo
+PROJECT_NUMBER         = 1.2.0
+PROJECT_BRIEF          = "Tasks on a beat, for C++20"
+PROJECT_LOGO           = docs/images/logo.svg
+OUTPUT_DIRECTORY       = build/docs
+OUTPUT_LANGUAGE        = English
+INPUT                  = README.md docs include src
+FILE_PATTERNS          = *.hpp *.cpp *.md *.dox
+RECURSIVE              = YES
+USE_MDFILE_AS_MAINPAGE = README.md
+EXAMPLE_PATH           = examples
+IMAGE_PATH             = docs/images
+DOTFILE_DIRS           = docs/diagrams
+STRIP_FROM_PATH        = .
+STRIP_FROM_INC_PATH    = include
+JAVADOC_AUTOBRIEF      = YES
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+EXTRACT_ANON_NSPACES   = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_NO_PARAMDOC       = YES
+SORT_MEMBER_DOCS       = NO
+SOURCE_BROWSER         = YES
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+INTERNAL_DOCS          = YES
+HAVE_DOT               = YES
+GENERATE_LATEX         = NO
+ALIASES                = "complexity{1}=@par Complexity^^\1" \
+                         "decision=@xrefitem decisions \"Decision\" \"Design decisions\""

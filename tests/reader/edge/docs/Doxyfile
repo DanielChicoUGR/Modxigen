@@ -1,0 +1,12 @@
+# Difficult input on purpose: the Doxyfile is not in the root, there is no main page and nothing strips the paths.
+PROJECT_NAME      = "Edge & <cases>"
+OUTPUT_LANGUAGE   = Spanish
+INPUT             = ../src
+RECURSIVE         = YES
+EXTRACT_ALL       = YES
+EXTRACT_PRIVATE   = YES
+EXTRACT_STATIC    = YES
+EXTRACT_ANON_NSPACES = YES
+CASE_SENSE_NAMES  = YES
+AUTOLINK_SUPPORT  = YES
+WARNINGS          = NO

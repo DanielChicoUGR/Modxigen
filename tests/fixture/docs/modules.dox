@@ -1,0 +1,32 @@
+/**
+ * @defgroup time Time
+ * @brief Clocks and durations.
+ *
+ * Everything that knows what time it is. Nothing else in the library reads a clock on its own.
+ */
+
+/**
+ * @defgroup scheduling Scheduling
+ * @brief Tasks, and what decides when they run.
+ *
+ * The centre of the library is tempo::Scheduler. Read @ref scheduling-guide first.
+ *
+ * @{
+ * @defgroup storage Storage
+ * @brief Containers with a fixed capacity.
+ * @}
+ */
+
+/**
+ * @dir include/tempo
+ * @brief Public headers. Include only what you use.
+ */
+
+/**
+ * @example blink.cpp
+ * A light that blinks twice a second, and a heartbeat with a lower priority.
+ */
+
+/** @namespace tempo
+ *  @brief The whole library.
+ */

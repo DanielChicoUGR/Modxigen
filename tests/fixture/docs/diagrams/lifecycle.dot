@@ -1,0 +1,9 @@
+digraph lifecycle {
+  rankdir=LR;
+  node [shape=box, style=rounded];
+  Waiting -> Running [label="its time comes"];
+  Running -> Waiting [label="has more beats"];
+  Running -> Done [label="last beat"];
+  Waiting -> Cancelled [label="cancel()"];
+  Waiting [URL="\ref tempo::TaskState"];
+}

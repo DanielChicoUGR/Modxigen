@@ -1,0 +1,140 @@
+/** Functions, variables, types, macros… and the sections that list them. */
+import type { Access, Id, Inline, MemberKind, Param, Section } from '../model/types';
+import type { Resolve } from './code';
+import { readableType } from './names';
+import { tidy } from './prose';
+import { child, children, field, isEl, textOf, type El } from './xml';
+
+const MEMBER_KINDS: Record<string, MemberKind> = {
+  function: 'function', prototype: 'function', variable: 'variable', typedef: 'typedef', enum: 'enum', define: 'define',
+  friend: 'friend', property: 'property', event: 'event', signal: 'signal', slot: 'slot',
+};
+
+export const memberKind = (el: El): MemberKind => MEMBER_KINDS[el.attrs.kind ?? ''] ?? 'other';
+
+const ACCESSES = new Set(['public', 'protected', 'private', 'package']);
+export const accessOf = (value: string | undefined): Access => (ACCESSES.has(value ?? '') ? (value as Access) : 'public');
+
+/** Text with links and no other markup: types, default values, initializers. */
+export function linkedText(el: El | undefined, resolve: Resolve, clean = readableType): Inline[] {
+  if (!el) return [];
+  return tidy(el.kids.map((kid): Inline => {
+    const v = clean(textOf(kid));
+    const id = isEl(kid) && kid.name === 'ref' ? resolve(kid.attrs.refid) : undefined;
+    return id ? { t: 'ref', id, c: [{ t: 'text', v }] } : { t: 'text', v };
+  }));
+}
+
+export const verbatim = (text: string): string => text;
+
+export function params(list: El[], resolve: Resolve, brief: (el: El) => Inline[]): Param[] {
+  return list.flatMap((el): Param[] => {
+    const type = linkedText(child(el, 'type'), resolve);
+    const constraint = linkedText(child(el, 'typeconstraint'), resolve);
+    let name = field(el, 'declname') ?? field(el, 'defname') ?? '';
+    const typeText = textOf(child(el, 'type')).trim();
+    // Python's "self" comes as a type, and so does the name in "typename T".
+    if (typeText === name) type.length = 0;
+    const template = !name && /^((?:typename|class)(?:\s*\.\.\.)?)\s+(\w+)$/.exec(typeText);
+    if (template) {
+      name = template[2]!;
+      type.splice(0, type.length, { t: 'text', v: template[1]! });
+    }
+    // "void f(void)" has no parameters.
+    if (typeText === 'void' && !name && list.length === 1) return [];
+    const attributes = field(el, 'attributes');
+    if (attributes) type.unshift({ t: 'text', v: `${attributes} ` });
+    const array = field(el, 'array');
+    const value = child(el, 'defval');
+    const note = child(el, 'briefdescription');
+    const noteText = note ? brief(note) : [];
+    return [{
+      type: tidy(constraint.length && !type.length ? constraint : type),
+      name,
+      ...(array ? { array } : {}),
+      ...(value ? { default: linkedText(value, resolve, verbatim) } : {}),
+      ...(noteText.length ? { brief: noteText } : {}),
+    }];
+  });
+}
+
+/** Index after the parenthesis that closes the one at the start, or 0. */
+function endOfArguments(args: string): number {
+  if (!args.startsWith('(')) return 0;
+  let depth = 0;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '(') depth++;
+    else if (args[i] === ')' && --depth === 0) return i + 1;
+  }
+  return args.length;
+}
+
+const FLAGS = [
+  'static', 'extern', 'constexpr', 'consteval', 'constinit', 'explicit', 'inline', 'mutable', 'thread_local', 'nodiscard',
+  'final', 'sealed', 'new', 'optional', 'required', 'readonly', 'bound', 'constrained', 'transient', 'maybevoid',
+  'maybedefault', 'maybeambiguous', 'removable', 'readable', 'writable', 'initonly', 'gettable', 'settable',
+];
+const LEADING = /^(static|extern|constexpr|consteval|constinit|explicit|inline|mutable|thread_local|virtual|friend|final|abstract|synchronized)\s+/;
+
+/** The parts of a signature that Doxygen spreads over attributes, the type and the end of the arguments. */
+export function signature(el: El, resolve: Resolve): { type: Inline[]; suffix: string; modifiers: string[] } {
+  const modifiers = new Set(FLAGS.filter((flag) => el.attrs[flag] === 'yes'));
+  if (el.attrs.virt === 'virtual' || el.attrs.virt === 'pure-virtual') modifiers.add('virtual');
+  for (const qualifier of children(el, 'qualifier')) modifiers.add(textOf(qualifier).trim());
+  for (const accessor of ['read', 'write']) {
+    const name = field(el, accessor);
+    if (name) modifiers.add(`${accessor} ${name}`);
+  }
+
+  // Some keywords are also in the type. They are badges already, so they are not repeated there.
+  const type = linkedText(child(el, 'type'), resolve);
+  const first = type[0];
+  if (first?.t === 'text') {
+    for (let match; (match = LEADING.exec(`${first.v} `)); ) {
+      if (match[1] !== 'friend') modifiers.add(match[1]!);
+      first.v = first.v.slice(match[0].length);
+    }
+  }
+
+  const args = field(el, 'argsstring') ?? '';
+  let suffix = args.slice(endOfArguments(args)).replace(/&(?=\w)/g, '& ').trim();
+  suffix = suffix.replace(/\s*=\s*(0|default|delete)\s*$/, (_, value: string) => {
+    modifiers.add(`= ${value}`);
+    return '';
+  });
+  const bits = field(el, 'bitfield');
+  const thrown = field(el, 'exceptions');
+  const requires = field(el, 'requiresclause')?.replace(/^requires\b\s*/, '') ?? '';
+  const pieces = [
+    suffix,
+    bits && `: ${bits}`,
+    thrown && !suffix.includes(thrown) && thrown,
+    requires && `requires ${requires}`,
+  ];
+  return { type: tidy(type), suffix: pieces.filter(Boolean).join(' '), modifiers: [...modifiers] };
+}
+
+const SECTION_KINDS: Record<string, Section['kind']> = {
+  type: 'types', func: 'functions', attrib: 'variables', slot: 'slots', signal: 'signals', 'dcop-func': 'functions',
+  property: 'properties', event: 'events', friend: 'friends', related: 'friends', define: 'macros', prototype: 'functions',
+  typedef: 'types', enum: 'enums', var: 'variables',
+};
+
+/** "protected-static-func" is an access, a flag and a kind. */
+export function sectionHeader(kind: string): Pick<Section, 'kind' | 'access' | 'static'> {
+  const match = /^(?:(public|protected|private|package)-)?(static-)?(.*)$/.exec(kind)!;
+  return { kind: SECTION_KINDS[match[3]!] ?? 'custom', access: accessOf(match[1]), static: match[2] !== undefined };
+}
+
+/** Classes mix enums with the other types; namespaces do not. Here they are always apart. */
+export function splitEnums(section: Section): Section[] {
+  if (section.kind !== 'types') return section.members.length ? [section] : [];
+  const enums = section.members.filter((member) => member.kind === 'enum');
+  const others = section.members.filter((member) => member.kind !== 'enum');
+  return [{ ...section, members: others }, { ...section, kind: 'enums' as const, members: enums }].filter((part) => part.members.length);
+}
+
+export function relatedIds(el: El, name: string, resolve: Resolve): Id[] {
+  return Array.from(new Set(children(el, name).map((kid) => resolve(kid.attrs.refid)).filter((id): id is Id => !!id)));
+}
+
