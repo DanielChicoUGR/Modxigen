@@ -1,0 +1,16 @@
+---
+/** Everything the author wrote about a page, a file or a folder, apart from its first sentence. */
+import type { Block, Doc } from '../../model/types';
+import { hasSections } from '../reference/model';
+import Blocks from '../rich/Blocks.astro';
+import DocSections from '../rich/DocSections.astro';
+
+interface Props { doc: Doc; /** In place of `doc.body`. */ blocks?: Block[]; under?: number }
+const { doc, blocks = doc.body, under = 1 } = Astro.props;
+---
+{blocks.length > 0 && <div class="prose prose-wide"><Blocks blocks={blocks} under={under} /></div>}
+{hasSections(doc) && <div class:list={{ 'after-text': blocks.length > 0 }}><DocSections doc={doc} /></div>}
+
+<style>
+  .after-text { margin-top: var(--s6); }
+</style>

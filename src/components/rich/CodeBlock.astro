@@ -1,0 +1,17 @@
+---
+/** A piece of code in the text: colored, with links to what it uses, and a button to copy it. */
+import type { CodeLine } from '../../model/types';
+import CopyButton from '../ui/CopyButton.astro';
+import { colorLines, linesHtml } from './code';
+import { pageId } from './page-id';
+
+interface Props { lines: CodeLine[]; lang: string; title?: string; /** Already colored by Doxygen. */ highlighted?: boolean }
+const { lines, lang, title, highlighted = false } = Astro.props;
+const colored = highlighted ? lines : await colorLines(lines, lang);
+const id = pageId(Astro.request, 'code');
+---
+<div class="listing-box">
+  {title && <div class="listing-title">{title}</div>}
+  <pre class="listing" data-snippet tabindex="0" data-lang={lang}><code id={id} set:html={linesHtml(colored)} /></pre>
+  <CopyButton from={id} />
+</div>

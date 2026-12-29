@@ -1,0 +1,29 @@
+---
+/** Members of a compound: first the index, then each one in full, in groups. For types, namespaces, files and modules. */
+import type { Compound } from '../../model/types';
+import Blocks from '../rich/Blocks.astro';
+import Member from './Member.astro';
+import MemberSummary from './MemberSummary.astro';
+import { documentedHere, isCompact, memberGroups } from './model';
+
+interface Props { compound: Compound }
+const { compound } = Astro.props;
+const groups = memberGroups(compound);
+const total = groups.reduce((sum, group) => sum + group.members.length, 0);
+const inFull = groups.map((group) => ({ group, members: documentedHere(compound, group) })).filter((part) => part.members.length > 0);
+const listed = inFull.reduce((sum, part) => sum + part.members.length, 0);
+// A few fields are read faster in full than through an index that says the same.
+const needsIndex = listed < total || (total > 1 && groups.some((group) => group.members.some((member) => !isCompact(member)))) || total > 20;
+---
+{needsIndex && <MemberSummary compound={compound} groups={groups} />}
+{inFull.map(({ group, members }) => (
+  <section class="section" data-access={group.access} aria-labelledby={group.id}>
+    <div class="section-head"><h2 id={group.id}>{group.title}</h2></div>
+    {group.description.length > 0 && <div class="prose section-text"><Blocks blocks={group.description} under={2} /></div>}
+    {members.map((member) => <Member member={member} compound={compound} />)}
+  </section>
+))}
+
+<style>
+  .section-text { margin-bottom: var(--s5); }
+</style>

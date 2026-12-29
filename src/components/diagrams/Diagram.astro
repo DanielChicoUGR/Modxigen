@@ -1,0 +1,108 @@
+---
+/**
+ * A diagram: one of Doxygen's graphs (`graph` and its `kind`) or a dot source of the author (`dot`).
+ * It fits the column, scrolls if that would make the text too small, and opens in a window with zoom.
+ * `scope` is the namespace of the page: names lose it. `label` names the diagram for whoever cannot see it.
+ */
+import type { Graph, GraphKind } from '../../model/types';
+import { drawDot, graphSource, UID } from '../../lib/graphviz';
+import { t } from '../../lib/i18n';
+import Icon from '../ui/Icon.astro';
+import { isFirst, pageId } from '../rich/page-id';
+import DiagramSource from './DiagramSource.astro';
+
+interface Props { graph?: Graph; kind?: GraphKind; scope?: string; dot?: string; label?: string; caption?: string }
+const { graph, kind = 'collaboration', scope, dot = '', label, caption } = Astro.props;
+
+const summary = graph && graphSource(graph, kind, scope);
+const drawing = await drawDot(summary?.source ?? dot);
+const id = pageId(Astro.request, 'diagram');
+const name = label ?? caption ?? t('diagram.name');
+const hidden = summary ? summary.total - summary.shown : 0;
+const needsWindow = drawing !== undefined && isFirst(Astro.request, 'diagram-window');
+const mixed = graph?.edges.some((edge) => edge.relation === 'usage');
+// A picture without links is one image; with them, its parts must stay reachable.
+const svg = drawing?.svg
+  .replaceAll(UID, id)
+  .replace('<svg ', `<svg${graph ? ' class="is-code"' : ''} role="${drawing.linked ? 'group' : 'img'}" aria-labelledby="${id}-name" style="--width:${Math.ceil(drawing.width)}px" `);
+---
+{svg ? (
+  <figure class="diagram" data-diagram>
+    <div class="diagram-view" tabindex="0"><Fragment set:html={svg} /></div>
+    <button type="button" class="icon-button diagram-open" data-needs-js data-diagram-open aria-label={`${t('diagram.fullscreen')}: ${name}`} title={t('diagram.fullscreen')}><Icon name="expand" /></button>
+    <figcaption>
+      <span id={`${id}-name`} class:list={{ 'visually-hidden': !caption }}>{caption ?? name}</span>
+      {mixed && <span>{t('diagram.legend')}</span>}
+      {hidden > 0 && summary && <span>{t('diagram.reduced', { shown: summary.shown, total: summary.total })}</span>}
+    </figcaption>
+  </figure>
+) : dot && <DiagramSource engine="dot" source={dot} caption={caption} failed />}
+
+{/* One window for all the diagrams of the page. The script moves the drawing there and back. */}
+{needsWindow && (
+  <template data-diagram-window>
+    <dialog class="diagram-window">
+      <div class="diagram-bar">
+        <p></p>
+        <button type="button" class="icon-button" data-zoom="out" aria-label={t('diagram.zoomOut')} title={t('diagram.zoomOut')}><Icon name="zoomOut" size={20} /></button>
+        <button type="button" class="icon-button" data-zoom="in" aria-label={t('diagram.zoomIn')} title={t('diagram.zoomIn')}><Icon name="zoomIn" size={20} /></button>
+        <button type="button" class="button" data-zoom="fit">{t('diagram.reset')}</button>
+        <button type="button" class="icon-button" data-close aria-label={t('shell.close')} title={t('shell.close')}><Icon name="close" size={20} /></button>
+      </div>
+      <div class="diagram-stage" tabindex="0"></div>
+    </dialog>
+  </template>
+)}
+
+<script>
+  import './diagram';
+</script>
+
+<style is:global>
+  .diagram { position: relative; }
+  .diagram-view { overflow: auto; max-height: min(40rem, 80vh); padding: var(--s1) 0; }
+  /* As big as the column allows, but never so small that the labels cannot be read. */
+  .diagram-view > svg { display: block; width: clamp(var(--width) * 0.85, 100%, var(--width)); max-width: none; height: auto; }
+  .diagram-open { position: absolute; top: 0; right: 0; background: var(--page); }
+  .diagram-open:hover { background: var(--band-strong); }
+  .diagram figcaption { display: grid; gap: var(--s1); max-width: var(--measure); }
+
+  :is(.diagram-view, .diagram-stage) svg {
+    text { font-family: var(--sans); }
+    &.is-code text { font-family: var(--mono); }
+    a { text-decoration: none; }
+    .node a:is(:hover, :focus-visible) text { text-decoration: underline; }
+    .node a:focus-visible { outline: none; }
+    .node a:focus-visible > :first-child { stroke: var(--focus); stroke-width: 2.5; }
+
+    .is-root :is(polygon, path, ellipse) { fill: var(--diagram-root); stroke: var(--diagram-root); }
+    .is-root text { fill: var(--diagram-root-ink); }
+    .is-external :is(polygon, path) { fill: var(--diagram-external); stroke: var(--diagram-external); }
+    .is-external text { fill: var(--diagram-external-ink); }
+    .node:not(.is-root, .is-external) polygon { stroke: var(--diagram-node-line); }
+    .inherits path { stroke-width: 1.5; }
+    .inherits polygon { fill: var(--page); }
+    /* A halo of paper: labels often touch a line. */
+    .edge text { fill: var(--ink-2); paint-order: stroke; stroke: var(--page); stroke-width: 3px; stroke-linejoin: round; }
+    .protected :is(path, polygon) { stroke: var(--diagram-protected); }
+    .private :is(path, polygon) { stroke: var(--diagram-private); }
+    .is-code .edge:is(.template, .type-constraint) :is(path, polygon) { stroke: var(--diagram-template); }
+
+    /* While something is pointed at, what does not touch it steps back. */
+    &[data-pointing] :is(.node, .edge):not([data-near]) { opacity: 0.25; }
+    @media (prefers-reduced-motion: no-preference) { :is(.node, .edge) { transition: opacity 120ms; } }
+  }
+
+  .diagram-window {
+    width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+    background: var(--page); color: var(--ink); overflow: hidden;
+    &[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+    .diagram-bar { display: flex; align-items: center; gap: var(--s1); padding: var(--s2) var(--s4); background: var(--band); }
+    .diagram-bar p { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); font-weight: 600; }
+  }
+  .diagram-stage { position: relative; overflow: hidden; cursor: grab; touch-action: none; }
+  .diagram-stage:active { cursor: grabbing; }
+  .diagram-stage:focus-visible { outline-offset: -3px; }
+  .diagram-stage > svg { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 0 0; user-select: none; }
+  @media print { .diagram-view { max-height: none; overflow: visible; } .diagram-view > svg { width: min(100%, var(--width)); } }
+</style>

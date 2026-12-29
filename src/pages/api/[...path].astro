@@ -1,0 +1,13 @@
+---
+/** A page per type, concept and namespace. The address is the one the model gives. */
+import type { GetStaticPaths } from 'astro';
+import Reference from '../../components/reference/Reference.astro';
+import { compounds } from '../../lib/site';
+
+export const getStaticPaths = (() => compounds
+  .filter((c) => c.url.startsWith('/api/'))
+  .map((compound) => ({ params: { path: compound.url.slice('/api/'.length, -1) }, props: { compound } }))) satisfies GetStaticPaths;
+
+const { compound } = Astro.props;
+---
+<Reference compound={compound} />

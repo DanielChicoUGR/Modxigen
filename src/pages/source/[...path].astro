@@ -1,0 +1,37 @@
+---
+/** Source of one file. */
+import type { SourceFile } from '../../model/types';
+import type { Crumb } from '../../components/shell/types';
+import { fileCrumbs, repositoryUrl } from '../../components/browse/paths';
+import Page from '../../components/nav/Page.astro';
+import { definitions } from '../../components/source/symbols';
+import SourceView from '../../components/source/SourceView.astro';
+import Icon from '../../components/ui/Icon.astro';
+import { count, t } from '../../lib/i18n';
+import { compound, site } from '../../lib/site';
+import { href } from '../../lib/url';
+
+export const getStaticPaths = () => Object.values(site.sources).map((file) => ({
+  params: { path: file.url.slice('/source/'.length, -1) },
+  props: { file },
+}));
+
+interface Props { file: SourceFile }
+const { file } = Astro.props;
+const docs = compound(file.id);
+const name = file.path.split('/').at(-1)!;
+const crumbs: Crumb[] = fileCrumbs(file.path);
+const outline = definitions(file).map((d) => ({ id: `L${d.line}`, text: d.label, level: Math.min(d.depth + 2, 4), code: true }));
+const online = repositoryUrl(file.path);
+---
+<Page title={file.path} description={t('source.description', { path: file.path, project: site.project.name })} section="source" current={file.url} crumbs={crumbs} outline={outline} indexed={false}>
+  <header class="page-head">
+    <h1 class="page-title is-code">{name}</h1>
+    <p class="page-facts">
+      <span>{count('count.lines', file.lines.at(-1)?.n ?? file.lines.length)}</span>
+      {docs && <span><Icon name="reference" /><a href={href(docs.url)}>{t('code.viewDocs')}</a></span>}
+      {online && <span><Icon name="repository" /><a href={online} rel="external">{t('nav.repository')}</a></span>}
+    </p>
+  </header>
+  <SourceView file={file} />
+</Page>

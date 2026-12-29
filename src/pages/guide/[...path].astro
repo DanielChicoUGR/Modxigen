@@ -1,0 +1,22 @@
+---
+/** The guides: their list and a page for each one. Nothing at all when the project has none. */
+import type { Compound } from '../../model/types';
+import GuidePage from '../../components/browse/GuidePage.astro';
+import IndexPage from '../../components/browse/IndexPage.astro';
+import { guidesTree } from '../../components/nav/nodes';
+import { compounds, site } from '../../lib/site';
+
+const ROOT = '/guide/';
+export const getStaticPaths = () => {
+  const pages = compounds.filter((c) => c.kind === 'page' && c.id !== site.home);
+  if (pages.length === 0) return [];
+  return [
+    { params: { path: undefined }, props: {} },
+    ...pages.map((compound) => ({ params: { path: compound.url.slice('/guide/'.length, -1) }, props: { compound } })),
+  ];
+};
+
+interface Props { compound?: Compound }
+const { compound } = Astro.props;
+---
+{compound ? <GuidePage compound={compound} /> : <IndexPage section="guides" url={ROOT} nodes={guidesTree()} />}

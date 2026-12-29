@@ -1,0 +1,83 @@
+---
+/**
+ * Everything a type or namespace has, one line each, to find a name before reading about it. The filter and the switch
+ * for private members only hide rows, so nothing depends on them.
+ */
+import type { Compound } from '../../model/types';
+import { count, t } from '../../lib/i18n';
+import { href } from '../../lib/url';
+import Blocks from '../rich/Blocks.astro';
+import { inlineHtml } from '../rich/html';
+import Kind from '../ui/Kind.astro';
+import Name from '../ui/Name.astro';
+import { documentedHere, isCompact, isDocumented, kindOf, type MemberGroup } from './model';
+import { fullType, paramsText, typeText } from './signature';
+
+interface Props { compound: Compound; groups: MemberGroup[] }
+const { compound, groups } = Astro.props;
+/** Text the author gave to a group. It goes with the members in full, unless those are on another page. */
+const textHere = (group: MemberGroup) => documentedHere(compound, group).length === 0 && group.description.length > 0;
+const total = groups.reduce((sum, group) => sum + group.members.length, 0);
+const hasPrivate = groups.some((group) => group.access === 'private');
+const MANY = 12;
+---
+<section class="section member-summary" data-filter-scope>
+  <div class="section-head">
+    <h2 id="members--all">{t('doc.members')}</h2>
+    <span>{count('count.members', total)}</span>
+    {(hasPrivate || total > MANY) && (
+      <div class="summary-tools">
+        {hasPrivate && <label class="private-switch"><input type="checkbox" checked data-private-switch />{t('list.showPrivate')}</label>}
+        {total > MANY && <input class="field" type="search" data-needs-js data-filter placeholder={t('list.filterLabel')} aria-label={t('list.filterLabel')} autocomplete="off" spellcheck="false" />}
+      </div>
+    )}
+  </div>
+  {groups.map((group) => (
+    <div class="summary-group" data-access={group.access} data-filter-group>
+      {(groups.length > 1 || textHere(group)) && <h3>{group.title}</h3>}
+      {textHere(group) && <div class="prose"><Blocks blocks={group.description} under={3} /></div>}
+      <ul class="rows band-row" role="list">
+        {group.members.map((member) => {
+                    const callable = !isCompact(member) && member.kind !== 'enum' || (member.kind === 'define' && member.params.length > 0);
+          const type = member.kind === 'enum' || member.kind === 'define' ? '' : callable ? typeText(member.type) : fullType(member);
+          const params = member.kind === 'define' ? `(${member.params.map((p) => p.name || typeText(p.type)).join(', ')})` : paramsText(member.params);
+          const kind = kindOf(member);
+          return (
+            <li class="row" data-name={member.name.toLowerCase()}>
+              <span class="row-mark"><Kind kind={kind} /></span>
+              <code class="row-name"><a href={href(member.url)}><Name text={member.name || t('doc.anonymous')} /></a>{callable && params}{type && <span class="row-type">{callable ? ` →\u00a0${type}` : `: ${type}`}</span>}</code>
+              {member.doc.brief.length > 0
+                ? <span class="row-text" set:html={inlineHtml(member.doc.brief, { anchors: false })} />
+                : <span class="row-text is-empty">{!isDocumented(member.doc) && t('doc.undocumented')}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  ))}
+  <p class="no-match" hidden data-no-match data-text={t('list.noMatch', { query: '{query}' })} role="status"></p>
+</section>
+
+<script>
+  import './filter';
+</script>
+
+<style is:global>
+  .summary-group + .summary-group { margin-top: var(--s5); }
+  .summary-group > h3 { margin-bottom: var(--s2); font-size: var(--text-md); }
+  .summary-group > .prose { margin-bottom: var(--s3); }
+  .summary-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin-left: auto; }
+  .summary-tools > .field { width: 14rem; min-height: 2.25rem; }
+  .private-switch { display: inline-flex; align-items: center; gap: var(--s2); min-height: 2.25rem; color: var(--ink-2); font-size: var(--text-sm); cursor: pointer; }
+  .private-switch input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--fill); }
+  /* The same columns in every group, so the eye goes straight down. */
+  @container content (width >= 44rem) { .member-summary .rows { grid-template-columns: var(--gutter) minmax(0, 11fr) minmax(0, 10fr); } }
+  .row-type { color: var(--ink-3); }
+  .row-text.is-empty { color: var(--ink-3); }
+  /* Without JavaScript too: the box itself hides them. Whoever is sent to a private member still sees it. */
+  main:has([data-private-switch]:not(:checked)) [data-access='private']:not(:target, :has(:target)) { display: none; }
+  @container content (width < 44rem) {
+    .summary-tools { width: 100%; margin-left: 0; }
+    .summary-tools > .field { width: 100%; }
+  }
+</style>

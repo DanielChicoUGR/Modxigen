@@ -1,0 +1,57 @@
+---
+/** A file: what it is for, what it defines and which files it depends on. Its members without a class are documented here. */
+import type { Compound } from '../../model/types';
+import { count, t } from '../../lib/i18n';
+import { site } from '../../lib/site';
+import { href } from '../../lib/url';
+import Page from '../nav/Page.astro';
+import Members from '../reference/Members.astro';
+import { memberGroups, memberOutline } from '../reference/model';
+import { inlineHtml } from '../rich/html';
+import type { OutlineItem } from '../shell/types';
+import { definitions } from '../source/symbols';
+import Icon from '../ui/Icon.astro';
+import Name from '../ui/Name.astro';
+import DefinitionRows from './DefinitionRows.astro';
+import Description from './Description.astro';
+import Includes from './Includes.astro';
+import { fileCrumbs, repositoryUrl } from './paths';
+import { description } from './summary';
+
+interface Props { compound: Compound }
+const { compound: c } = Astro.props;
+const source = site.sources[c.id];
+const online = repositoryUrl(c.name);
+const own = new Set(c.sections.flatMap((section) => section.members).map((member) => member.id));
+const defines = source ? definitions(source).filter((d) => d.depth === 0 && !own.has(d.id)) : [];
+const folder = c.name.slice(0, -c.title.length);
+
+const outline: OutlineItem[] = [
+  ...c.outline.map((item) => ({ ...item, level: Math.min(item.level, 4) })),
+  ...(defines.length > 0 ? [{ id: 'file--defines', text: t('files.defines') }] : []),
+  ...memberOutline(c, memberGroups(c)),
+  ...(c.includes.length > 0 ? [{ id: 'file--includes', text: t('rel.includes') }] : []),
+  ...(c.includedBy.length > 0 ? [{ id: 'file--includedBy', text: t('rel.includedBy') }] : []),
+];
+---
+<Page title={c.name} description={description(c)} section="files" current={c.url} crumbs={fileCrumbs(c.name)} outline={outline}>
+  <header class="page-head">
+    <h1 class="page-title is-code">{folder && <span class="scope"><Name text={folder} /></span>}<Name text={c.title} /></h1>
+    <p class="page-facts" data-pagefind-ignore>
+      {source && <span><Icon name="source" /><a href={href(source.url)}>{t('code.viewSource')}</a></span>}
+      {source && <span>{count('count.lines', source.lines.at(-1)?.n ?? source.lines.length)}</span>}
+      {online && <span><Icon name="repository" /><a href={online} rel="external">{t('nav.repository')}</a></span>}
+    </p>
+    {c.doc.brief.length > 0 && <p class="lead" set:html={inlineHtml(c.doc.brief)} />}
+  </header>
+  <Description doc={c.doc} />
+  {defines.length > 0 && source && (
+    <section class="section">
+      <div class="section-head"><h2 id="file--defines">{t('files.defines')}</h2></div>
+      <DefinitionRows definitions={defines} source={source.url} />
+    </section>
+  )}
+  <Members compound={c} />
+  {c.includes.length > 0 && <Includes compound={c} direction="includes" />}
+  {c.includedBy.length > 0 && <Includes compound={c} direction="includedBy" />}
+</Page>

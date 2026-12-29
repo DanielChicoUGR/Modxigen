@@ -1,0 +1,21 @@
+---
+/** Any address that does not exist. */
+import Page from '../components/nav/Page.astro';
+import Icon from '../components/ui/Icon.astro';
+import { t } from '../lib/i18n';
+import { href } from '../lib/url';
+---
+<Page title={t('notFound.title')} indexed={false}>
+  <header class="page-head">
+    <h1 class="page-title">{t('notFound.title')}</h1>
+    <p class="lead">{t('notFound.text')}</p>
+  </header>
+  <p class="actions">
+    <button type="button" class="button" data-main data-search-open data-needs-js><Icon name="search" />{t('notFound.search')}</button>
+    <a class="button" href={href('/')}>{t('notFound.home')}</a>
+  </p>
+</Page>
+
+<style>
+  .actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
+</style>

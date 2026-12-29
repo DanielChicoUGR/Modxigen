@@ -1,0 +1,37 @@
+---
+/** A folder: what it is for and what is in it, all the way down. */
+import type { Compound } from '../../model/types';
+import { site, sourceOf } from '../../lib/site';
+import { count, t } from '../../lib/i18n';
+import Page from '../nav/Page.astro';
+import { flatten, folderNodes } from '../nav/nodes';
+import { inlineHtml } from '../rich/html';
+import type { OutlineItem } from '../shell/types';
+import Name from '../ui/Name.astro';
+import Description from './Description.astro';
+import IndexRows from './IndexRows.astro';
+import { fileCrumbs } from './paths';
+import { description } from './summary';
+
+interface Props { compound: Compound }
+const { compound: c } = Astro.props;
+const rows = flatten(folderNodes(c)).map(({ compound, depth, label }) => ({ compound: compound!, depth, label }));
+const files = rows.filter((row) => row.compound.kind === 'file').map((row) => row.compound);
+const lines = files.reduce((sum, file) => sum + (sourceOf(file.name)?.lines.at(-1)?.n ?? 0), 0);
+const folder = c.name.slice(0, -c.title.length);
+const outline: OutlineItem[] = c.outline.length > 0 ? [...c.outline, { id: 'dir--contents', text: t('files.contents') }] : [];
+---
+<Page title={`${c.name}/`} description={description(c) ?? t('files.description', { project: site.project.name })} section="files" current={c.url} crumbs={fileCrumbs(c.name)} outline={outline}>
+  <header class="page-head">
+    <h1 class="page-title is-code">{folder && <span class="scope"><Name text={folder} /></span>}<Name text={c.title} /><span class="scope">/</span></h1>
+    <p class="page-facts" data-pagefind-ignore><span>{count('count.files', files.length)}</span>{lines > 0 && <span>{count('count.lines', lines)}</span>}</p>
+    {c.doc.brief.length > 0 && <p class="lead" set:html={inlineHtml(c.doc.brief)} />}
+  </header>
+  <Description doc={c.doc} />
+  {rows.length > 0 && (
+    <section class="section">
+      <div class="section-head"><h2 id="dir--contents">{t('files.contents')}</h2></div>
+      <IndexRows rows={rows} />
+    </section>
+  )}
+</Page>

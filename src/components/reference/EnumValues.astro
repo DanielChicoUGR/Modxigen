@@ -1,0 +1,47 @@
+---
+/** Values of an enumeration, one per row and each with its own address. */
+import type { Member } from '../../model/types';
+import { t } from '../../lib/i18n';
+import Blocks from '../rich/Blocks.astro';
+import DocSections from '../rich/DocSections.astro';
+import { inlineHtml } from '../rich/html';
+import { hasSections, isDocumented } from './model';
+
+interface Props { values: Member['enumValues'] }
+const { values } = Astro.props;
+// Names alone do not need a row each.
+const bare = values.every((value) => !isDocumented(value.doc));
+const assigned = (text: string) => ` ${text.replace(/^=?\s*/, '= ')}`;
+---
+{bare ? (
+  <ul class="enum-names" role="list" aria-label={t('doc.values')}>
+    {values.map((value) => <li id={value.anchor}><code>{value.name}{value.initializer && <span>{assigned(value.initializer)}</span>}</code></li>)}
+  </ul>
+) : <dl class="enum-values" aria-label={t('doc.values')}>
+  {values.map((value) => (
+    <div id={value.anchor}>
+      <dt><code>{value.name}{value.initializer && <span>{assigned(value.initializer)}</span>}</code></dt>
+      <dd class="prose">
+        {value.doc.brief.length > 0 && <p set:html={inlineHtml(value.doc.brief)} />}
+        <Blocks blocks={value.doc.body} under={4} />
+        {hasSections(value.doc) && <DocSections doc={value.doc} under={4} />}
+      </dd>
+    </div>
+  ))}
+</dl>}
+
+<style>
+  /* In a wide column the values take all of it: they are what a reader comes for. */
+  .enum-values { grid-column: 1 / -1; display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); font-size: var(--text-sm); line-height: 1.5; }
+  .enum-values > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: var(--s6); align-items: baseline; padding: var(--s2) var(--s3); scroll-margin-top: calc(var(--bar) + var(--s4)); }
+  .enum-values > div:nth-child(even) { background: var(--band); }
+  .enum-values > div:target { background: var(--mark); }
+  .enum-names { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); font-size: var(--text-sm); }
+  .enum-names li { scroll-margin-top: calc(var(--bar) + 6rem); }
+  .enum-names li:target { background: var(--mark); box-shadow: 0 0 0 var(--s1) var(--mark); }
+  dt, .enum-names code { font-weight: 600; }
+  code span { color: var(--ink-3); font-weight: 400; }
+  @container content (width < 30rem) {
+    .enum-values { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

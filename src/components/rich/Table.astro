@@ -1,0 +1,31 @@
+---
+/** A table of the author. It scrolls inside its box, which takes the keyboard for that. */
+import type { Inline, TableCell } from '../../model/types';
+import Blocks from './Blocks.astro';
+import { inlineHtml } from './html';
+
+interface Props { caption?: Inline[]; rows: TableCell[][]; under?: number }
+const { caption, rows, under } = Astro.props;
+// Rows at the top made only of headers are the head of the table.
+const firstBody = rows.findIndex((row) => row.some((cell) => !cell.header));
+const split = firstBody === -1 ? 0 : firstBody;
+const parts = [{ Part: 'thead', rows: rows.slice(0, split) }, { Part: 'tbody', rows: rows.slice(split) }] as const;
+---
+<div class="table-box" tabindex="0">
+  <table>
+    {caption && caption.length > 0 && <caption set:html={inlineHtml(caption)} />}
+    {parts.map(({ Part, rows: group }) => group.length > 0 && (
+      <Part>
+        {group.map((row) => (
+          <tr>
+            {row.map((cell) => {
+              const Cell = cell.header ? 'th' : 'td';
+              const align = cell.align && cell.align !== 'left' ? `text-align:${cell.align}` : undefined;
+              return <Cell colspan={cell.colspan} rowspan={cell.rowspan} style={align}><Blocks blocks={cell.body} under={under} /></Cell>;
+            })}
+          </tr>
+        ))}
+      </Part>
+    ))}
+  </table>
+</div>

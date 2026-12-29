@@ -1,0 +1,72 @@
+---
+/** A file as the author wrote it: numbers with an address, names that lead to their documentation, and a bar that follows. */
+import type { SourceFile } from '../../model/types';
+import { t } from '../../lib/i18n';
+import CopyButton from '../ui/CopyButton.astro';
+import Icon from '../ui/Icon.astro';
+import { listing } from './listing';
+
+interface Props { file: SourceFile }
+const { file } = Astro.props;
+const { html, hasDocs } = await listing(file);
+const name = file.path.split('/').at(-1)!;
+---
+{/* Before the first paint, so that hidden comments never flash. */}
+<script is:inline>
+  try { if (localStorage.getItem('modxigen-doc-comments') === 'hidden') document.documentElement.dataset.docComments = 'hidden'; } catch {}
+</script>
+<div class="source-bar band-row">
+  <span class="source-name">{name}</span>
+  <span class="source-selection" data-selection data-one={t('rel.line', { n: '{n}' })} data-many={t('source.range')} title={t('source.rangeHint')} hidden>
+    <span data-selection-text role="status"></span>
+    <button type="button" class="icon-button" aria-label={t('source.clearSelection')}><Icon name="close" size={14} /></button>
+  </span>
+  {hasDocs && <label class="source-switch" data-needs-js><input type="checkbox" data-comments checked /> <span class="wide">{t('source.docComments')}</span><span class="narrow">{t('source.docComments.short')}</span></label>}
+  <CopyButton text="" />
+</div>
+<div class="listing-box band-row">
+  <pre class="listing" tabindex="0" aria-label={file.path}><code id="source--code" set:html={html} /></pre>
+</div>
+<div id="source--preview" class="source-preview" popover="manual" role="tooltip">
+  <p><strong data-name></strong> <span data-kind></span></p>
+  <p data-brief></p>
+</div>
+
+<script>
+  import './source';
+  import './preview';
+</script>
+
+<style>
+  .source-bar {
+    position: sticky; top: var(--bar); z-index: 5; display: flex; align-items: center; gap: var(--s2) var(--s4); min-height: 2.75rem;
+    padding-left: var(--hang-left); padding-right: var(--s3); background: var(--band-strong); font-size: var(--text-sm);
+  }
+  .source-name { min-width: 0; margin-right: auto; overflow: hidden; font-family: var(--mono); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+  .source-selection { display: inline-flex; align-items: center; padding-left: var(--s3); background: var(--mark); border-radius: var(--radius); white-space: nowrap; }
+  .source-selection .icon-button { width: 2rem; height: 2rem; min-width: 0; min-height: 0; }
+  .source-switch { display: inline-flex; align-items: center; gap: var(--s2); min-height: 2.75rem; cursor: pointer; }
+  .source-switch input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--fill); }
+  .narrow { display: none; }
+  @media (width < 48rem) { .narrow { display: inline; } .wide { display: none; } }
+  .listing-box { padding-right: 0; }
+
+  .source-preview { max-width: min(30rem, 100vw - 2rem); margin: 0; inset: auto; padding: var(--s3) var(--s4); border: 1px solid var(--edge); border-radius: var(--radius); background: var(--raised); color: var(--ink); box-shadow: var(--shadow); font-size: var(--text-sm); line-height: 1.5; }
+  .source-preview strong { font-family: var(--mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
+  .source-preview span { color: var(--ink-3); }
+  @media print { .source-bar { display: none; } }
+</style>
+<style is:global>
+  /* The mark of a defining line is drawn here and not in the page, which would repeat it hundreds of times. */
+  .listing .line-doc::before {
+    content: ''; width: 0.75rem; height: 0.75rem; background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3 2.25h7.25L13 5v8.75H3ZM5.5 6.5h5M5.5 9h5M5.5 11.5h3'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  /* Documentation steps back: it is on the reference pages. Comments about the code keep their weight. */
+  .listing .is-doc { color: var(--ink-3); font-weight: 350; }
+
+  [data-doc-comments='hidden'] .listing .is-doc { display: none; }
+  /* The bars count only the lines that are left. */
+  [data-doc-comments='hidden'] .listing .line:not(:target, [data-marked]) { --line-ground: var(--page); }
+  [data-doc-comments='hidden'] .listing .line:not(:target, [data-marked]):is(:nth-child(6n + 1 of :not(.is-doc)), :nth-child(6n + 2 of :not(.is-doc)), :nth-child(6n + 3 of :not(.is-doc))) { --line-ground: var(--band); }
+</style>

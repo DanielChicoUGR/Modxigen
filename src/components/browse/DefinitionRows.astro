@@ -1,0 +1,31 @@
+---
+/** What a file defines, in the order of the file. The number in the gutter goes to the line, the name to its documentation. */
+import type { Doc } from '../../model/types';
+import { kindName, t } from '../../lib/i18n';
+import { compound, memberOf, urlOf } from '../../lib/site';
+import { href } from '../../lib/url';
+import { inlineHtml } from '../rich/html';
+import type { Definition } from '../source/symbols';
+import Name from '../ui/Name.astro';
+
+interface Props { definitions: Definition[]; /** URL of the source page. */ source: string }
+const { definitions, source } = Astro.props;
+const docOf = (d: Definition): Doc | undefined => (compound(d.id) ?? memberOf(d.id))?.doc;
+---
+<ul class="rows band-row definitions" role="list" data-pagefind-ignore>
+  {definitions.map((d) => (
+    <li class="row">
+      <a class="row-mark" href={href(`${source}#L${d.line}`)} aria-label={t('rel.line', { n: d.line })}>{d.line}</a>
+      <span class="row-name"><a href={href(urlOf(d.id)!)}><Name text={d.label} /></a> <span class="definition-kind">{kindName(d.kind)}</span></span>
+      <span class="row-text" set:html={inlineHtml(docOf(d)?.brief ?? [], { anchors: false })} />
+    </li>
+  ))}
+</ul>
+
+<style>
+  .definitions { padding-right: 0; }
+  a.row-mark { padding-top: 0; align-self: baseline; font-family: var(--mono); font-size: var(--text-sm); font-variant-numeric: tabular-nums; text-decoration-color: transparent; }
+  a.row-mark:hover { color: var(--link); text-decoration-color: currentColor; }
+  .row-name a { font-family: var(--mono); }
+  .definition-kind { color: var(--ink-3); font-size: var(--text-xs); white-space: nowrap; }
+</style>

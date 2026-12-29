@@ -1,0 +1,85 @@
+---
+/** Home: what the project is, its own main page, and the ways into the rest. */
+import Description from '../components/browse/Description.astro';
+import IndexRows from '../components/browse/IndexRows.astro';
+import { mainPage } from '../components/browse/main-page';
+import { mostUsedTypes } from '../components/browse/usage';
+import Page from '../components/nav/Page.astro';
+import { filesTree, flatten, guidesTree, LISTS } from '../components/nav/nodes';
+import CompoundRows from '../components/reference/CompoundRows.astro';
+import { inlineHtml, plainText } from '../components/rich/html';
+import type { OutlineItem } from '../components/shell/types';
+import { count, t } from '../lib/i18n';
+import { compound, frame, site } from '../lib/site';
+import { href } from '../lib/url';
+
+const { project, stats } = site;
+const home = compound(site.home);
+const main = home && mainPage(home);
+const has = (id: string) => frame.sections.some((section) => section.id === id);
+
+const guides = flatten(guidesTree().filter((node) => !LISTS.has(node.compound!.id)));
+const types = mostUsedTypes(8);
+// The first level is enough here; each folder says the rest.
+const files = filesTree();
+
+const facts = [
+  project.number && t('shell.version', { version: project.number }),
+  stats.types > 0 && count('count.types', stats.types),
+  stats.functions > 0 && count('count.functions', stats.functions),
+  stats.files > 0 && count('count.files', stats.files),
+  stats.lines > 0 && count('count.lines', stats.lines),
+].filter((fact) => typeof fact === 'string' && fact !== '');
+
+const outline: OutlineItem[] = [
+  ...(main?.outline ?? []),
+  ...(guides.length > 0 ? [{ id: 'home--guides', text: t('home.guides') }] : []),
+  ...(types.length > 0 ? [{ id: 'home--types', text: t('home.mainTypes') }] : []),
+  ...(files.length > 0 ? [{ id: 'home--files', text: t('nav.files') }] : []),
+];
+---
+<Page title={project.name} description={project.brief || (home && plainText(home.doc.brief))} section="home" current="/" outline={outline}>
+  <header class="page-head home-head">
+    {project.logo && <img class="home-logo" src={href(`/assets/${project.logo}`)} alt="" />}
+    <h1 class="home-title" id={main?.titleId}>{project.name}</h1>
+    {project.brief && <p class="lead">{project.brief}</p>}
+    {home && home.doc.brief.length > 0 && <p class="lead" set:html={inlineHtml(home.doc.brief)} />}
+    <p class="page-facts" data-pagefind-ignore>{facts.map((fact) => <span>{fact}</span>)}</p>
+    <p class="home-actions" data-pagefind-ignore>
+      {has('api') && <a class="button" data-main href={href('/api/')}>{t('home.browseApi')}</a>}
+      {has('files') && <a class="button" data-main={!has('api') || undefined} href={href('/files/')}>{t('home.browseFiles')}</a>}
+    </p>
+  </header>
+
+  {home && main && <Description doc={home.doc} blocks={main.blocks} under={main.under} />}
+
+  {guides.length > 0 && (
+    <section class="section">
+      <div class="section-head"><h2 id="home--guides">{t('home.guides')}</h2></div>
+      <IndexRows rows={guides.map(({ compound, depth }) => ({ compound: compound!, depth }))} />
+    </section>
+  )}
+  {types.length > 0 && (
+    <section class="section">
+      <div class="section-head"><h2 id="home--types">{t('home.mainTypes')}</h2><span>{t('home.mainTypes.note')}</span></div>
+      <CompoundRows ids={types.map((type) => type.id)} />
+    </section>
+  )}
+  {files.length > 0 && (
+    <section class="section">
+      <div class="section-head"><h2 id="home--files">{t('nav.files')}</h2></div>
+      <IndexRows rows={files.map(({ compound, label }) => ({ compound: compound!, label }))} />
+    </section>
+  )}
+</Page>
+
+<style>
+  .home-head { gap: var(--s4); }
+  @media (width >= 48rem) { .home-head { padding-top: var(--s4); } }
+  .home-logo { width: auto; height: 4.5rem; max-width: min(100%, 20rem); object-fit: contain; object-position: left; border-radius: var(--radius); }
+  /* As in the top bar: most logos are drawn for white paper. */
+  :global(:root[data-theme='dark']) .home-logo { padding: var(--s1); background: #fff; }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme='light'])) .home-logo { padding: var(--s1); background: #fff; } }
+  .home-title { font-size: clamp(2.5rem, 1.8rem + 3vw, 4rem); line-height: 1; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+  .home-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+</style>

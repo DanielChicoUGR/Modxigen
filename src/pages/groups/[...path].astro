@@ -1,0 +1,13 @@
+---
+/** A page per module (\defgroup). */
+import type { GetStaticPaths } from 'astro';
+import Reference from '../../components/reference/Reference.astro';
+import { compounds } from '../../lib/site';
+
+export const getStaticPaths = (() => compounds
+  .filter((c) => c.kind === 'group')
+  .map((compound) => ({ params: { path: compound.url.slice('/groups/'.length, -1) }, props: { compound } }))) satisfies GetStaticPaths;
+
+const { compound } = Astro.props;
+---
+<Reference compound={compound} />

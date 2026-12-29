@@ -1,0 +1,30 @@
+---
+/** The file tree, and a page for each file and folder. */
+import type { Compound } from '../../model/types';
+import DirPage from '../../components/browse/DirPage.astro';
+import FilePage from '../../components/browse/FilePage.astro';
+import IndexPage from '../../components/browse/IndexPage.astro';
+import { filesTree } from '../../components/nav/nodes';
+import { count, t } from '../../lib/i18n';
+import { compounds, site } from '../../lib/site';
+
+const ROOT = '/files/';
+export const getStaticPaths = () => {
+  const places = compounds.filter((c) => c.kind === 'file' || c.kind === 'dir');
+  if (places.length === 0) return [];
+  return [
+    { params: { path: undefined }, props: {} },
+    ...places.map((compound) => ({ params: { path: compound.url.slice('/files/'.length, -1) }, props: { compound } })),
+  ];
+};
+
+interface Props { compound?: Compound }
+const { compound } = Astro.props;
+---
+{!compound && (
+  <IndexPage section="files" url={ROOT} nodes={filesTree()} description={t('files.description', { project: site.project.name })}>
+    <p slot="facts" class="page-facts"><span>{count('count.files', site.stats.files)}</span><span>{count('count.lines', site.stats.lines)}</span></p>
+  </IndexPage>
+)}
+{compound?.kind === 'file' && <FilePage compound={compound} />}
+{compound?.kind === 'dir' && <DirPage compound={compound} />}

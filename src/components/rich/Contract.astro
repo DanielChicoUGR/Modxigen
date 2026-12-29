@@ -1,0 +1,38 @@
+---
+/**
+ * What the code promises and what it asks for: preconditions, postconditions and invariants. It goes right below the
+ * declaration, on the same bar, because it is as much a part of the interface as the types.
+ */
+import type { Doc } from '../../model/types';
+import { t } from '../../lib/i18n';
+import Blocks from './Blocks.astro';
+
+interface Props { doc: Doc }
+const { doc } = Astro.props;
+const parts = [
+  { title: t('doc.pre'), promises: doc.pre }, { title: t('doc.post'), promises: doc.post }, { title: t('doc.invariant'), promises: doc.invariant },
+].filter((part) => part.promises.length > 0);
+---
+{parts.length > 0 && (
+  <dl class="contract">
+    {parts.map((part) => (
+      <div>
+        <dt>{part.title}</dt>
+        <dd class="prose">{part.promises.map((promise) => <Blocks blocks={promise} under={4} />)}</dd>
+      </div>
+    ))}
+  </dl>
+)}
+
+<style is:global>
+  .contract { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); font: 400 1rem / 1.55 var(--sans); letter-spacing: 0; }
+  .contract > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+  .contract dt { font-weight: 650; }
+  .contract dd.prose { padding: 0; }
+  .contract dd.prose > * + * { margin-top: var(--s2); }
+  /* Code sits on a bar already, so its ground is one step stronger. */
+  .contract .prose :not(pre, a) > code { background: var(--band-strong); }
+  @container content (width >= 40rem) {
+    .contract > div { grid-template-columns: 9.5rem minmax(0, 1fr); column-gap: var(--s4); }
+  }
+</style>

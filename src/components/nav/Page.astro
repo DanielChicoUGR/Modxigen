@@ -1,0 +1,33 @@
+---
+/**
+ * What every page of the site is made of: the Docs layout with the frame, the navigation and the search in place.
+ *
+ *   <Page title={c.name} section="api" current={c.url} crumbs={…} outline={…}>…</Page>
+ *
+ * The default slot is indexed for the full text search unless `indexed` is false.
+ */
+import Docs from '../../layouts/Docs.astro';
+import type { Crumb, OutlineItem } from '../shell/types';
+import Search from '../search/Search.astro';
+import { frame } from '../../lib/site';
+import SiteNav, { type NavSection } from './SiteNav.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Decides the tree and the section marked in the bar. A page outside all of them leaves it out. */
+  section?: NavSection;
+  /** URL of this page as it is in the model. The tree opens there. */
+  current?: string;
+  crumbs?: Crumb[];
+  outline?: OutlineItem[];
+  /** False for listings and indexes: their words are already in the pages they lead to. */
+  indexed?: boolean;
+}
+const { title, description, section, current, crumbs, outline, indexed = true } = Astro.props;
+---
+<Docs title={title} description={description} frame={frame} section={section === 'source' ? 'files' : section} crumbs={crumbs} outline={outline}>
+  <SiteNav slot="nav" section={section} current={current} />
+  {indexed ? <div data-pagefind-body><slot /></div> : <slot />}
+  <Search slot="search" />
+</Docs>

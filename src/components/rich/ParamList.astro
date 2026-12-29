@@ -1,0 +1,24 @@
+---
+/** Parameters, returned values or exceptions: name on the left, what it means on the right. */
+import type { ParamDoc } from '../../model/types';
+import { t } from '../../lib/i18n';
+import { href } from '../../lib/url';
+import { urlOf } from '../../lib/site';
+import Blocks from './Blocks.astro';
+
+interface Props { items: ParamDoc[]; under: number }
+const { items, under } = Astro.props;
+// When all of them only go in, saying it on every line is noise.
+const showDirection = items.some((item) => item.direction && item.direction !== 'in');
+---
+<dl>
+  {items.map((item) => {
+    const url = item.id && urlOf(item.id);
+    return (
+      <Fragment>
+        <dt>{url ? <a href={href(url)}>{item.name}</a> : item.name}{showDirection && item.direction && <small>{t(`direction.${item.direction}`)}</small>}</dt>
+        <dd class="prose"><Blocks blocks={item.body} under={under} /></dd>
+      </Fragment>
+    );
+  })}
+</dl>

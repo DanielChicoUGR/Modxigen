@@ -1,0 +1,78 @@
+---
+/**
+ * Rich text of the model. Put it inside an element with class "prose". `under` is the level of the heading above this
+ * text: the author's top headings (level 2 in the model) become one more than it.
+ */
+import type { Block, Inline } from '../../model/types';
+import { t } from '../../lib/i18n';
+import Diagram from '../diagrams/Diagram.astro';
+import DiagramSource from '../diagrams/DiagramSource.astro';
+import Note from '../ui/Note.astro';
+import Self from './Blocks.astro';
+import CodeBlock from './CodeBlock.astro';
+import Table from './Table.astro';
+import { escapeHtml, inlineHtml, pictureHtml, plainText } from './html';
+
+interface Props { blocks: Block[]; under?: number }
+const { blocks, under = 1 } = Astro.props;
+
+type Image = Extract<Inline, { t: 'image' }>;
+/** A paragraph with nothing but images is a figure: it may be wide and its caption goes below. */
+const figures = (inlines: Inline[]): Image[] | undefined => {
+  const rest = inlines.filter((inline) => !(inline.t === 'text' && inline.v.trim() === ''));
+  return rest.length > 0 && rest.every((inline): inline is Image => inline.t === 'image') ? rest : undefined;
+};
+
+const headingHtml = (block: Extract<Block, { t: 'heading' }>): string => {
+  const label = escapeHtml(t('code.linkTo', { name: plainText(block.c) }));
+  return `${inlineHtml(block.c)}<a class="self-link" href="#${escapeHtml(block.id)}" aria-label="${label}" data-pagefind-ignore>#</a>`;
+};
+---
+{blocks.map((block) => {
+  switch (block.t) {
+    case 'para': {
+      const images = figures(block.c);
+      if (!images) return <p set:html={inlineHtml(block.c)} />;
+      return images.map((image) => <figure><Fragment set:html={pictureHtml(image)} />{image.caption && <figcaption>{image.caption}</figcaption>}</figure>);
+    }
+    case 'heading': {
+      const Heading = `h${Math.min(6, block.level + under - 1)}` as 'h2';
+      return <Heading id={block.id} set:html={headingHtml(block)} />;
+    }
+    case 'list': {
+      const List = block.ordered ? 'ol' : 'ul';
+      return (
+        <List start={block.start}>
+          {block.items.map((item) => (
+            <li>{item.checked !== undefined && <input type="checkbox" checked={item.checked} disabled />}<Self blocks={item.body} under={under} /></li>
+          ))}
+        </List>
+      );
+    }
+    case 'terms': return (
+      <dl>{block.items.map((item) => <div><dt set:html={inlineHtml(item.term)} /><dd><Self blocks={item.body} under={under} /></dd></div>)}</dl>
+    );
+    case 'table': return <Table caption={block.caption} rows={block.rows} under={under} />;
+    case 'codeblock': return <CodeBlock lines={block.lines} lang={block.lang} title={block.title} highlighted={block.highlighted} />;
+    case 'diagram': return block.engine === 'dot'
+      ? <Diagram dot={block.source} caption={block.caption} />
+      : <DiagramSource engine={block.engine} source={block.source} caption={block.caption} />;
+    case 'note': return (
+      <Note kind={block.kind}>
+        <span slot="title" set:html={block.title && block.title.length > 0 ? inlineHtml(block.title) : t(`note.${block.kind}`)} />
+        <Self blocks={block.body} under={under} />
+      </Note>
+    );
+    case 'quote': return <blockquote><Self blocks={block.body} under={under} /></blockquote>;
+    case 'details': return <details><summary set:html={inlineHtml(block.summary)} /><Self blocks={block.body} under={under} /></details>;
+    case 'html': return <Fragment set:html={block.html} />;
+    case 'rule': return <hr />;
+  }
+})}
+
+<style is:global>
+  .prose .math-block { display: block; max-width: 100%; overflow-x: auto; padding-block: var(--s1); }
+  .prose math { font-size: 1.08em; }
+  .prose .image-with-caption { display: inline-grid; gap: var(--s1); color: var(--ink-3); font-size: var(--text-sm); }
+  .prose li > .note, .prose dd > .note { margin-block: var(--s2); }
+</style>

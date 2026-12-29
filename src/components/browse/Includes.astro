@@ -1,0 +1,32 @@
+---
+/** One direction of the includes of a file: the diagram, and the list for whoever prefers names or cannot see it. */
+import type { Compound } from '../../model/types';
+import { t } from '../../lib/i18n';
+import { urlOf } from '../../lib/site';
+import { href } from '../../lib/url';
+import Diagram from '../diagrams/Diagram.astro';
+import Name from '../ui/Name.astro';
+
+interface Props { compound: Compound; direction: 'includes' | 'includedBy' }
+const { compound: c, direction } = Astro.props;
+const files = c[direction];
+const graph = c.graphs[direction];
+// A graph with one level says the same as the list.
+const isDeep = graph !== undefined && graph.edges.some((edge) => edge.from !== graph.root);
+---
+<section class="section" data-pagefind-ignore>
+  <div class="section-head"><h2 id={`file--${direction}`}>{t(`rel.${direction}`)}</h2></div>
+  <ul class="includes" role="list">
+    {files.map(({ name, id }) => {
+      const url = id && urlOf(id);
+      return <li>{url ? <a href={href(url)}><Name text={name} /></a> : <Name text={name} />}</li>;
+    })}
+  </ul>
+  {graph && isDeep && <Diagram graph={graph} kind={direction} label={t(`diagram.${direction}`, { name: c.name })} />}
+</section>
+
+<style>
+  .includes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--s1) var(--s5); font-family: var(--mono); font-size: var(--text-sm); overflow-wrap: anywhere; }
+  .includes li { color: var(--ink-3); }
+  .includes + :global(.diagram) { margin-top: var(--s5); }
+</style>

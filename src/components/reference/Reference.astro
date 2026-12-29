@@ -1,0 +1,107 @@
+---
+/** Page of a type, a concept, a namespace or a module: what it is, how it is declared, what is in it and around it. */
+import type { Compound } from '../../model/types';
+import { t } from '../../lib/i18n';
+import { compound, frame, site } from '../../lib/site';
+import Diagram from '../diagrams/Diagram.astro';
+import Page from '../nav/Page.astro';
+import Blocks from '../rich/Blocks.astro';
+import CodeBlock from '../rich/CodeBlock.astro';
+import Contract from '../rich/Contract.astro';
+import DocSections from '../rich/DocSections.astro';
+import { plainText } from '../rich/html';
+import type { Crumb, OutlineItem } from '../shell/types';
+import CompoundRows from './CompoundRows.astro';
+import Members from './Members.astro';
+import Names from './Names.astro';
+import PageHead from './PageHead.astro';
+import { hasContract, hasSections, innerGroups, isType, memberGroups, memberOutline, namespaceOf } from './model';
+import { compoundSignature, signatureHtml } from './signature';
+
+interface Props { compound: Compound }
+const { compound: c } = Astro.props;
+const { doc, graphs } = c;
+const inGroups = c.kind === 'group';
+const section = inGroups ? 'groups' : 'api';
+const scope = namespaceOf(c);
+
+const trail: Crumb[] = [];
+for (let at = compound(c.parent); at; at = compound(at.parent)) trail.unshift({ label: at.title, url: at.url, code: !inGroups });
+const top = frame.sections.find((item) => item.id === section);
+const crumbs: Crumb[] = [{ label: top?.label ?? '', url: top?.url }, ...trail, { label: c.title, code: !inGroups }];
+
+const declaration = compoundSignature(c);
+const hasText = doc.body.length > 0;
+const groups = memberGroups(c);
+const inner = innerGroups(c);
+const headings = doc.body.flatMap((block) => (block.t === 'heading' ? [{ id: block.id, text: plainText(block.c), level: 3 }] : []));
+const derived = c.derived.flatMap((base) => (base.id ? [base.id] : []));
+const strangers = c.derived.filter((base) => !base.id).map((base) => base.name);
+const hasFamily = graphs.inheritance !== undefined || c.derived.length > 0;
+// Without members of other types it would be the inheritance diagram again.
+const collaboration = !graphs.inheritance || graphs.collaboration?.edges.some((edge) => edge.relation === 'usage') ? graphs.collaboration : undefined;
+const outline: OutlineItem[] = [
+  ...(hasText ? [{ id: 'page--description', text: t('doc.description') }, ...headings] : []),
+  ...(hasFamily ? [{ id: 'page--inheritance', text: t('rel.inheritance') }] : []),
+  ...inner.map((group) => ({ id: group.id, text: group.title })),
+  ...memberOutline(c, groups),
+  ...(collaboration ? [{ id: 'page--collaboration', text: t('rel.collaboration') }] : []),
+];
+const hasFacts = hasSections({ ...doc, pre: [], post: [], invariant: [] });
+---
+<Page title={c.name || c.title} description={plainText(doc.brief) || site.project.brief} section={section} current={c.url} crumbs={crumbs} outline={outline}>
+  <PageHead compound={c}><slot name="facts" /></PageHead>
+
+  {(declaration.length > 0 || hasContract(doc)) && (
+    <div class="declaration band-row">
+      {declaration.length > 0 && <div class="signature code-links" set:html={signatureHtml(declaration)} />}
+      {c.kind === 'concept' && c.initializer && <div class="declaration-code"><CodeBlock lines={c.initializer} lang={c.language} highlighted /></div>}
+      <Contract doc={doc} />
+    </div>
+  )}
+
+  {(hasText || hasFacts) && (
+    <div class="about">
+      {hasText && <div class="prose prose-wide" id="page--description"><Blocks blocks={doc.body} under={2} /></div>}
+      {hasFacts && <DocSections doc={doc} under={2} contract={false} />}
+    </div>
+  )}
+
+  {hasFamily && (
+    <section class="section">
+      <div class="section-head"><h2 id="page--inheritance">{t('rel.inheritance')}</h2></div>
+      {graphs.inheritance && <Diagram graph={graphs.inheritance} kind="inheritance" scope={scope} label={t('diagram.inheritance', { name: c.name })} />}
+      {c.derived.length > 0 && (
+        <div class="facts family">
+          <div class="fact"><h3>{t('rel.derived')}</h3><div>{derived.length > 0 && <Names ids={derived} scope={scope} limit={20} />}{strangers.length > 0 && <code>{strangers.join(', ')}</code>}</div></div>
+        </div>
+      )}
+    </section>
+  )}
+
+  {inner.map((group) => (
+    <section class="section">
+      <div class="section-head"><h2 id={group.id}>{group.title}</h2></div>
+      <CompoundRows ids={group.ids} scope={isType(c) || c.kind === 'namespace' ? c.name : scope} />
+    </section>
+  ))}
+
+  <Members compound={c} />
+
+  {collaboration && (
+    <section class="section">
+      <div class="section-head"><h2 id="page--collaboration">{t('rel.collaboration')}</h2></div>
+      <Diagram graph={collaboration} kind="collaboration" scope={scope} label={t('diagram.collaboration', { name: c.name })} />
+    </section>
+  )}
+</Page>
+
+<style>
+  .declaration { display: grid; gap: var(--s4); padding-block: var(--s4); padding-left: var(--hang-left); background: var(--band); }
+  .declaration + .about { margin-top: var(--s6); }
+  .declaration-code { min-width: 0; }
+  .declaration-code :global(.listing[data-snippet] > code) { padding-block: 0; }
+  .declaration-code :global(.listing[data-snippet] .line) { padding-left: 0; }
+  .about { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s6); }
+  .family { margin-top: var(--s4); }
+</style>

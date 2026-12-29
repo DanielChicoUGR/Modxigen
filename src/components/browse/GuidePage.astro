@@ -1,0 +1,56 @@
+---
+/** A guide or an example: the text of the author, its subpages, and the guide before and after it. */
+import type { Compound } from '../../model/types';
+import { t } from '../../lib/i18n';
+import { compound, frame } from '../../lib/site';
+import { href } from '../../lib/url';
+import Page from '../nav/Page.astro';
+import { examplesTree, flatten, guidesTree } from '../nav/nodes';
+import { inlineHtml } from '../rich/html';
+import type { Crumb } from '../shell/types';
+import Description from './Description.astro';
+import IndexRows from './IndexRows.astro';
+import { description } from './summary';
+
+interface Props { compound: Compound }
+const { compound: c } = Astro.props;
+const isExample = c.kind === 'example';
+const section = isExample ? 'examples' : 'guides';
+const top = frame.sections.find((item) => item.id === section)!;
+
+const trail: Crumb[] = [];
+for (let at = compound(c.parent); at && at.url !== '/'; at = compound(at.parent)) trail.unshift({ label: at.title, url: at.url });
+
+const all = flatten(isExample ? examplesTree() : guidesTree());
+const at = all.findIndex((node) => node.url === c.url);
+const [previous, next] = at < 0 ? [] : [all[at - 1], all[at + 1]];
+const subpages = c.inner.pages.flatMap((id) => compound(id) ?? []);
+const outline = [
+  ...c.outline.map((item) => ({ ...item, level: Math.min(item.level, 6) })),
+  ...(subpages.length > 0 ? [{ id: 'guide--subpages', text: t('guide.subpages') }] : []),
+];
+---
+<Page title={c.title} description={description(c)} section={section} current={c.url} crumbs={[{ label: top.label, url: top.url }, ...trail, { label: c.title, code: isExample }]} outline={outline}>
+  <header class="page-head">
+    <h1 class:list={['page-title', { 'is-code': isExample }]}>{c.title}</h1>
+    {c.doc.brief.length > 0 && <p class="lead" set:html={inlineHtml(c.doc.brief)} />}
+  </header>
+  <Description doc={c.doc} />
+  {subpages.length > 0 && (
+    <section class="section">
+      <div class="section-head"><h2 id="guide--subpages">{t('guide.subpages')}</h2></div>
+      <IndexRows rows={subpages.map((compound) => ({ compound }))} />
+    </section>
+  )}
+  {(previous || next) && (
+    <nav class="siblings" aria-label={top.label} data-pagefind-ignore>
+      {previous && <a href={href(previous.url)} rel="prev">{t('guide.previous', { name: previous.label })}</a>}
+      {next && <a class="next" href={href(next.url)} rel="next">{t('guide.next', { name: next.label })}</a>}
+    </nav>
+  )}
+</Page>
+
+<style>
+  .siblings { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3) var(--s6); max-width: var(--measure); margin-top: var(--s7); }
+  .next { margin-left: auto; text-align: right; }
+</style>

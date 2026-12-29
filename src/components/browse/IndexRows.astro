@@ -1,0 +1,28 @@
+---
+/** An index of files, folders and guides: mark, name and one line about each. `depth` indents what hangs from another. */
+import type { Compound } from '../../model/types';
+import { href } from '../../lib/url';
+import { inlineHtml } from '../rich/html';
+import Kind from '../ui/Kind.astro';
+import Name from '../ui/Name.astro';
+import { summary } from './summary';
+
+interface Props { rows: { compound: Compound; depth?: number; /** Instead of the title. */ label?: string }[] }
+const { rows } = Astro.props;
+const isTitle = ({ kind }: Compound) => kind === 'page' || kind === 'group';
+---
+<ul class="rows band-row index-rows" role="list" data-pagefind-ignore>
+  {rows.map(({ compound: c, depth = 0, label = c.title }) => (
+    <li class="row">
+      <span class="row-mark"><Kind kind={c.kind} /></span>
+      <span class:list={['row-name', { 'is-code': !isTitle(c) }]} style={depth > 0 ? `--depth:${depth}` : undefined}><a href={href(c.url)}><Name text={label} /></a></span>
+      <span class="row-text" set:html={inlineHtml(summary(c), { anchors: false })} />
+    </li>
+  ))}
+</ul>
+
+<style>
+  .index-rows { padding-right: 0; }
+  .row-name { margin-left: calc(var(--depth, 0) * 1.5rem); }
+  .is-code { font-family: var(--mono); }
+</style>

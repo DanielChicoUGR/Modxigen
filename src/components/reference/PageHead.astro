@@ -1,0 +1,39 @@
+---
+/** Top of a reference page: full name, what it is, where it is, and in one sentence what for. */
+import type { Compound } from '../../model/types';
+import { t } from '../../lib/i18n';
+import { sourceUrl } from '../../lib/site';
+import { href } from '../../lib/url';
+import { inlineHtml } from '../rich/html';
+import AccessMark from '../ui/AccessMark.astro';
+import Icon from '../ui/Icon.astro';
+import Kind from '../ui/Kind.astro';
+import Name from '../ui/Name.astro';
+import { isDocumented } from './model';
+
+interface Props { compound: Compound }
+const { compound: c } = Astro.props;
+const isCode = c.kind !== 'group' && c.kind !== 'page';
+const scope = isCode && c.name.endsWith(c.title) ? c.name.slice(0, -c.title.length) : '';
+const place = c.location && t('rel.fileLine', { file: c.location.file, n: c.location.line });
+const source = c.location && sourceUrl(c.location.file, c.location.line);
+// A namespace is spread over many files; the one Doxygen saw first says nothing.
+const hasPlace = place !== undefined && c.kind !== 'namespace' && c.kind !== 'group';
+---
+<header class="page-head">
+  <h1 class:list={['page-title', { 'is-code': isCode }]}>{scope && <span class="scope"><Name text={scope} /></span>}<Name text={c.title} /></h1>
+  <div class="page-facts">
+    <Kind kind={c.kind} label />
+    {c.modifiers.includes('abstract') && <span>{t('modifier.abstract')}</span>}
+    {c.modifiers.includes('inline') && <code>inline</code>}
+    {c.access !== 'public' && <AccessMark access={c.access} />}
+    {hasPlace && <span><Icon name="source" />{source ? <a href={href(source)}><Name text={place} /></a> : <Name text={place} />}</span>}
+    <slot />
+  </div>
+  {c.doc.brief.length > 0 && <p class="lead" set:html={inlineHtml(c.doc.brief)} />}
+  {!isDocumented(c.doc) && <p class="undocumented">{t('doc.empty')}</p>}
+</header>
+
+<style>
+  .undocumented { color: var(--ink-3); }
+</style>
