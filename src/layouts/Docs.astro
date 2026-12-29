@@ -30,7 +30,7 @@ const hasOutline = outline.length > 0 || Astro.slots.has('outline');
   <div class="shell" data-nav={hasNav || undefined} data-outline={hasOutline || undefined}>
     <SideNav frame={frame} section={section} hasNav={hasNav}><slot name="nav" /></SideNav>
     <div class="shell-column">
-      <main id="content" class="shell-main" tabindex="-1">
+      <main id="page--content" class="shell-main" tabindex="-1">
         {crumbs.length > 0 && <Breadcrumbs crumbs={crumbs} />}
         <slot />
       </main>

@@ -21,6 +21,11 @@ const name = label ?? caption ?? t('diagram.name');
 const hidden = summary ? summary.total - summary.shown : 0;
 const needsWindow = drawing !== undefined && isFirst(Astro.request, 'diagram-window');
 const mixed = graph?.edges.some((edge) => edge.relation === 'usage');
+// Without Graphviz the relations of the root still say the essential.
+const labels = new Map(graph?.nodes.map((node) => [node.key, node.label]));
+const relations = drawing || !graph ? [] : graph.edges
+  .filter((edge) => edge.from === graph.root || edge.to === graph.root)
+  .map((edge) => `${labels.get(edge.from)} → ${labels.get(edge.to)}${edge.label ? ` (${edge.label.replaceAll('\n', ', ')})` : ''}`);
 // A picture without links is one image; with them, its parts must stay reachable.
 const svg = drawing?.svg
   .replaceAll(UID, id)
@@ -36,7 +41,11 @@ const svg = drawing?.svg
       {hidden > 0 && summary && <span>{t('diagram.reduced', { shown: summary.shown, total: summary.total })}</span>}
     </figcaption>
   </figure>
-) : dot && <DiagramSource engine="dot" source={dot} caption={caption} failed />}
+) : graph ? (
+  <div class="diagram-text">
+    <ul role="list" aria-label={name}>{relations.map((relation) => <li><code>{relation}</code></li>)}</ul>
+  </div>
+) : <DiagramSource engine="dot" source={dot} caption={caption} failed />}
 
 {/* One window for all the diagrams of the page. The script moves the drawing there and back. */}
 {needsWindow && (
@@ -59,6 +68,7 @@ const svg = drawing?.svg
 </script>
 
 <style is:global>
+  .diagram-text { font-size: var(--text-sm); }
   .diagram { position: relative; }
   .diagram-view { overflow: auto; max-height: min(40rem, 80vh); padding: var(--s1) 0; }
   /* As big as the column allows, but never so small that the labels cannot be read. */
@@ -96,7 +106,7 @@ const svg = drawing?.svg
   .diagram-window {
     width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
     background: var(--page); color: var(--ink); overflow: hidden;
-    &[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+    &[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
     .diagram-bar { display: flex; align-items: center; gap: var(--s1); padding: var(--s2) var(--s4); background: var(--band); }
     .diagram-bar p { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); font-weight: 600; }
   }

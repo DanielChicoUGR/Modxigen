@@ -1,4 +1,5 @@
 /** The source page: marks the lines of the address (#L42, #L10-L20), and shows or hides documentation comments. */
+export {}; // A module, so that its names are its own.
 
 const root = document.documentElement;
 const code = document.getElementById('source--code')!;

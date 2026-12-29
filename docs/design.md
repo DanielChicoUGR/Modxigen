@@ -80,7 +80,7 @@ Space: `--s1` to `--s8` (4, 8, 12, 16, 24, 32, 48, 72px). Radius: 3px on control
 | `head` | Extra tags in `<head>` |
 
 `Base.astro` is the bare document (`title`, `description`, `frame`; slots `head` and default). It needs an element with
-`id="content"` for the skip link. Types are in `src/components/shell/types.ts`.
+`id="page--content"` for the skip link. Types are in `src/components/shell/types.ts`.
 
 Call `setLanguage(site.project.lang)` where the model is loaded, before any `t()`. Every root-relative URL goes through `href()`.
 

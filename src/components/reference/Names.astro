@@ -10,7 +10,12 @@ import { nameFrom } from './model';
 interface Props { ids: Id[]; scope: string; limit?: number }
 const { ids, scope, limit = 8 } = Astro.props;
 // Overloads have the same name here, so the first one stands for all.
-const names = Array.from(new Map(ids.map((id) => [nameFrom(scope, id), urlOf(id)]).reverse()), ([name, url]) => ({ name: name!, url })).reverse();
+const urls = new Map<string, string | undefined>();
+for (const id of ids) {
+  const name = nameFrom(scope, id);
+  if (!urls.has(name)) urls.set(name, urlOf(id));
+}
+const names = [...urls].map(([name, url]) => ({ name, url }));
 // One more than the limit does not deserve a fold.
 const cut = names.length > limit + 1 ? limit : names.length;
 const parts = [names.slice(0, cut), names.slice(cut)];
