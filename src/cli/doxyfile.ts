@@ -90,6 +90,8 @@ export function overrideText(options: { doxyfile: string; outDir: string; plantu
     'GENERATE_XML = YES',
     'XML_OUTPUT = xml',
     'XML_PROGRAMLISTING = YES',
+    // The source pages show the real file. The reader of the site can hide its comments.
+    'STRIP_CODE_COMMENTS = NO',
     ...off,
     // The project may be read-only: nothing is written there.
     'GENERATE_TAGFILE =',

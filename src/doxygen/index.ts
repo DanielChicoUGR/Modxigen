@@ -8,7 +8,7 @@ import { Assets, Options } from './files';
 import { graphs } from './graphs';
 import { accessOf, bySectionOrder, linkedText, memberKind, params, relatedIds, sectionHeader, signature, splitEnums, verbatim } from './members';
 import { readableName } from './names';
-import { emptyDoc, plain, Prose, type Place } from './prose';
+import { plain, Prose, type Place } from './prose';
 import { parentScope, Registry, type Entry, type MemberEntry } from './registry';
 import { wordsFor, type Words } from './words';
 import { child, children, field, parseXml, textOf, type El } from './xml';

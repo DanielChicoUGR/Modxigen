@@ -67,9 +67,10 @@ export async function build(options: Options, version: string): Promise<void> {
   const bytes = files.reduce((sum, file) => sum + statSync(join(work.html, file)).size, 0);
   const pages = files.filter((file) => file.endsWith('.html')).length;
   const seconds = Math.round((performance.now() - started) / 1000);
+  console.log(`${site.project.name || 'The site'} is ready in ${out} after ${seconds} s`);
   console.log(
-    `${site.project.name || 'The site'} is ready in ${out}: ${pages} pages, ${(bytes / 1e6).toFixed(1)} MB, ${seconds} s ` +
-      `(${site.stats.files} files, ${site.stats.types} types and ${site.stats.functions} functions documented)`,
+    `Pages: ${pages}, ${(bytes / 1e6).toFixed(1)} MB. Documented files: ${site.stats.files}, types: ${site.stats.types}, ` +
+      `functions: ${site.stats.functions}.`,
   );
 }
 
@@ -87,7 +88,7 @@ async function runDoxygen(doxyfile: Doxyfile, work: Work, allowWarnings: boolean
   if (messages.trim()) console.error(messages.trimEnd());
   const xmlDir = join(outDir, 'xml');
   // With only the language notice left there was nothing to fail for, and the XML is complete.
-  const failed = code !== 0 && !(strict && messages === '' && existsSync(join(xmlDir, 'index.xml')));
+  const failed = code !== 0 && !(strict && code === 1 && messages === '' && existsSync(join(xmlDir, 'index.xml')));
   if (failed) {
     throw new UserError(
       strict
