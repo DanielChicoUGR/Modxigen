@@ -123,6 +123,7 @@ Every key is optional. [docs/usage.md](docs/usage.md) has the details: paths, en
 - Doxygen runs inside the container. It only sees the mounted folder, and programs named in `INPUT_FILTER` or
   `FILE_VERSION_FILTER` have to exist in the image.
 - A `Doxyfile.in` with `@VARIABLES@` has to be processed by your build system first.
+- Graphviz diagrams are drawn. PlantUML, Mermaid and Mscgen diagrams are shown as their source.
 - The image has been tested on x86-64 only.
 
 ## Development
@@ -133,6 +134,7 @@ Every key is optional. [docs/usage.md](docs/usage.md) has the details: paths, en
 bun install
 bun test
 bun bin/modxigen.ts --doxyfile tests/fixture/Doxyfile --out dist
+bun run check:site dist   # broken links, repeated ids and the like
 ```
 
 Without them, build the image and try your changes on a project by mounting the code over it:

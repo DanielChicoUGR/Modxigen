@@ -1,14 +1,14 @@
 ---
-/** The list of all the files, all the guides or all the examples. */
+/** The list of all the files, all the guides, all the modules or all the examples. */
 import { t } from '../../lib/i18n';
 import Page from '../nav/Page.astro';
 import { flatten, type NavNode } from '../nav/nodes';
 import type { NavSection } from '../nav/SiteNav.astro';
 import IndexRows from './IndexRows.astro';
 
-interface Props { section: Extract<NavSection, 'files' | 'guides' | 'examples'>; url: string; nodes: NavNode[]; description?: string }
+interface Props { section: Extract<NavSection, 'files' | 'guides' | 'groups' | 'examples'>; url: string; nodes: NavNode[]; description?: string }
 const { section, url, nodes, description } = Astro.props;
-const rows = flatten(nodes).map(({ compound, depth, label }) => ({ compound: compound!, depth, label }));
+const rows = flatten(nodes).map(({ compound, depth, label }) => ({ item: compound!, depth, label }));
 ---
 <Page title={t(`nav.${section}`)} description={description} section={section} current={url} indexed={false}>
   <header class="page-head">

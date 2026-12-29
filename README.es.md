@@ -125,6 +125,7 @@ entorno, usuarios y errores.
 - Doxygen se ejecuta dentro del contenedor. Solo ve la carpeta montada, y los programas de `INPUT_FILTER` o
   `FILE_VERSION_FILTER` tienen que existir en la imagen.
 - Un `Doxyfile.in` con `@VARIABLES@` tiene que pasar antes por tu sistema de construcción.
+- Se dibujan los diagramas de Graphviz. Los de PlantUML, Mermaid y Mscgen se muestran como código.
 - La imagen solo se ha probado en x86-64.
 
 ## Desarrollo
@@ -135,6 +136,7 @@ entorno, usuarios y errores.
 bun install
 bun test
 bun bin/modxigen.ts --doxyfile tests/fixture/Doxyfile --out dist
+bun run check:site dist   # enlaces rotos, ids repetidos y cosas así
 ```
 
 Sin ellos, construye la imagen y prueba tus cambios sobre un proyecto montando el código encima:

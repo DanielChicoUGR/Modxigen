@@ -1,13 +1,22 @@
 ---
-/** A page per module (\defgroup). */
-import type { GetStaticPaths } from 'astro';
+/** The modules (\defgroup): their list and a page for each one. Nothing at all when the project has none. */
+import type { Compound } from '../../model/types';
+import IndexPage from '../../components/browse/IndexPage.astro';
+import { groupsTree } from '../../components/nav/nodes';
 import Reference from '../../components/reference/Reference.astro';
 import { compounds } from '../../lib/site';
 
-export const getStaticPaths = (() => compounds
-  .filter((c) => c.kind === 'group')
-  .map((compound) => ({ params: { path: compound.url.slice('/groups/'.length, -1) }, props: { compound } }))) satisfies GetStaticPaths;
+const ROOT = '/groups/';
+export const getStaticPaths = () => {
+  const groups = compounds.filter((c) => c.kind === 'group');
+  if (groups.length === 0) return [];
+  return [
+    { params: { path: undefined }, props: {} },
+    ...groups.map((compound) => ({ params: { path: compound.url.slice('/groups/'.length, -1) }, props: { compound } })),
+  ];
+};
 
+interface Props { compound?: Compound }
 const { compound } = Astro.props;
 ---
-<Reference compound={compound} />
+{compound ? <Reference compound={compound} /> : <IndexPage section="groups" url={ROOT} nodes={groupsTree()} />}

@@ -26,6 +26,8 @@ const docOf = (d: Definition): Doc | undefined => (compound(d.id) ?? memberOf(d.
   .definitions { padding-right: 0; }
   a.row-mark { padding-top: 0; align-self: baseline; font-family: var(--mono); font-size: var(--text-sm); font-variant-numeric: tabular-nums; text-decoration-color: transparent; }
   a.row-mark:hover { color: var(--link); text-decoration-color: currentColor; }
+  /* Room for four digits where there is no gutter. */
+  @container content (width < 44rem) { .definitions { grid-template-columns: calc(var(--hang-left) + 2.75rem) minmax(0, 1fr); } }
   .row-name a { font-family: var(--mono); }
   .definition-kind { color: var(--ink-3); font-size: var(--text-xs); white-space: nowrap; }
 </style>

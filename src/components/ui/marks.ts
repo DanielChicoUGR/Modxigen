@@ -1,6 +1,6 @@
-/** The mark of each kind, for the places that write HTML without ui/Kind.astro: the navigation tree and the search. */
+/** The mark of each kind of symbol. Kind.astro draws it; the navigation tree and the search write their own HTML. */
 import type { AnyKind } from '../../lib/i18n';
-import type { IconName } from '../ui/icons';
+import type { IconName } from './icons';
 
 export const marks: Record<AnyKind, IconName> = {
   class: 'bracesFull', struct: 'braces', union: 'bracesSplit', interface: 'braces', exception: 'warning',

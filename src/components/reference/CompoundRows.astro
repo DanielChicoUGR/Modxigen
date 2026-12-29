@@ -1,47 +1,18 @@
 ---
-/**
- * Index of types, namespaces, files… one line each. Enumerations are members, but may be in the list as the types they are. `scope` is left out of the names. `depths` indents what is inside
- * something else of the same list.
- */
+/** Index of symbols by id, named from `scope`. Enumerations are members, but may be in the list as the types they are. */
 import type { Id } from '../../model/types';
-import { t } from '../../lib/i18n';
 import { compound, memberOf } from '../../lib/site';
-import { href } from '../../lib/url';
-import { inlineHtml } from '../rich/html';
-import AccessMark from '../ui/AccessMark.astro';
-import Kind from '../ui/Kind.astro';
-import Name from '../ui/Name.astro';
-import { isDocumented, nameFrom } from './model';
+import IndexRows from '../browse/IndexRows.astro';
+import { nameFrom } from './model';
 
-interface Props { ids: Id[]; scope?: string; depths?: Map<Id, number> }
-const { ids, scope = '', depths } = Astro.props;
-const items = ids.flatMap((id) => {
+interface Props { ids: Id[]; scope?: string }
+const { ids, scope = '' } = Astro.props;
+const rows = ids.flatMap((id) => {
   const c = compound(id);
-  if (c) return { ...c, qualified: c.name };
-  const member = memberOf(id);
-  return member ? { ...member, title: member.name } : [];
+  const item = c ?? memberOf(id);
+  if (!item) return [];
+  const hasTitle = c?.kind === 'group' || c?.kind === 'page' || c?.kind === 'example';
+  return [{ item, label: hasTitle ? c.title : nameFrom(scope, id) }];
 });
-const isProse = (kind: string) => kind === 'group' || kind === 'page' || kind === 'example';
 ---
-<ul class="rows band-row" role="list">
-  {items.map((c) => {
-    const name = isProse(c.kind) ? c.title : nameFrom(scope, c.id);
-    return (
-      <li class="row" data-name={c.qualified.toLowerCase()}>
-        <span class="row-mark"><Kind kind={c.kind} /></span>
-        <span class="row-name" style={depths?.get(c.id) ? `padding-left:${depths.get(c.id)! * 1.5}rem` : undefined}>
-          {isProse(c.kind) ? <a href={href(c.url)}>{name}</a> : <code><a href={href(c.url)}><Name text={name} /></a></code>}
-          {c.access !== 'public' && <AccessMark access={c.access} />}
-        </span>
-        {c.doc.brief.length > 0
-          ? <span class="row-text" set:html={inlineHtml(c.doc.brief, { anchors: false })} />
-          : <span class="row-text is-empty">{!isDocumented(c.doc) && c.kind !== 'dir' && t('doc.undocumented')}</span>}
-      </li>
-    );
-  })}
-</ul>
-
-<style is:global>
-  .row-text.is-empty { color: var(--ink-3); }
-  .row-name > .access { margin-left: var(--s2); font-size: var(--text-xs); }
-</style>
+<IndexRows rows={rows} />

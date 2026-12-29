@@ -54,7 +54,7 @@ const hasFacts = hasSections({ ...doc, pre: [], post: [], invariant: [] });
 
   {(declaration.length > 0 || hasContract(doc)) && (
     <div class="declaration band-row">
-      {declaration.length > 0 && <div class="signature code-links" set:html={signatureHtml(declaration)} />}
+      {declaration.length > 0 && <div class="signature code-links" data-pagefind-ignore set:html={signatureHtml(declaration)} />}
       {c.kind === 'concept' && c.initializer && <div class="declaration-code"><CodeBlock lines={c.initializer} lang={c.language} highlighted /></div>}
       <Contract doc={doc} />
     </div>

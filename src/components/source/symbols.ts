@@ -2,6 +2,7 @@
 import type { AnyKind } from '../../lib/i18n';
 import { compound, enumOf, memberOf } from '../../lib/site';
 import type { Id, SourceFile } from '../../model/types';
+import { isType } from '../reference/model';
 
 export interface Definition {
   id: Id;
@@ -16,10 +17,13 @@ export interface Definition {
 export function definitions(file: SourceFile): Definition[] {
   const here = new Set<Id>(file.lines.flatMap((line) => (line.def ? [line.def] : [])));
   const depths = new Map<Id, number>();
-  const isType = (id: Id | undefined): id is Id => id !== undefined && compound(id) !== undefined && compound(id)!.kind !== 'namespace';
+  const isInType = (owner: Id | undefined): owner is Id => {
+    const c = compound(owner);
+    return c !== undefined && isType(c);
+  };
 
   function depthUnder(owner: Id | undefined): number {
-    if (!isType(owner) || !here.has(owner)) return 0;
+    if (!isInType(owner) || !here.has(owner)) return 0;
     let depth = depths.get(owner);
     if (depth === undefined) depths.set(owner, (depth = depthUnder(compound(owner)!.parent) + 1));
     return depth;
@@ -37,7 +41,7 @@ export function definitions(file: SourceFile): Definition[] {
     const name = c ? c.title : member!.name;
     if (!name) return [];
     const depth = depthUnder(owner);
-    const label = depth === 0 && isType(owner) ? `${compound(owner)!.title}::${name}` : name;
+    const label = depth === 0 && isInType(owner) ? `${compound(owner)!.title}::${name}` : name;
     return [{ id, line: line.n ?? i + 1, kind: c ? c.kind : member!.kind, label, depth }];
   });
 }

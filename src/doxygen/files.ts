@@ -16,9 +16,9 @@ export class Options {
     return this.values.get(name)?.filter(Boolean) ?? [];
   }
 
-  /** Doxygen keeps the quotes that a value has in the Doxyfile. */
+  /** Doxygen keeps the quotes that a value has in the Doxyfile, also the escaped ones inside it. */
   text(name: string): string {
-    return (this.list(name)[0] ?? '').replace(/^"(.*)"$/s, '$1');
+    return (this.list(name)[0] ?? '').replace(/^"(.*)"$/s, '$1').replaceAll('\\"', '"');
   }
 }
 

@@ -21,7 +21,7 @@ const total = groups.reduce((sum, group) => sum + group.members.length, 0);
 const hasPrivate = groups.some((group) => group.access === 'private');
 const MANY = 12;
 ---
-<section class="section member-summary" data-filter-scope>
+<section class="section member-summary" data-filter-scope data-pagefind-ignore>
   <div class="section-head">
     <h2 id="members--all">{t('doc.members')}</h2>
     <span>{count('count.members', total)}</span>
@@ -38,7 +38,7 @@ const MANY = 12;
       {textHere(group) && <div class="prose"><Blocks blocks={group.description} under={3} /></div>}
       <ul class="rows band-row" role="list">
         {group.members.map((member) => {
-                    const callable = !isCompact(member) && member.kind !== 'enum' || (member.kind === 'define' && member.params.length > 0);
+          const callable = !isCompact(member) && member.kind !== 'enum' || (member.kind === 'define' && member.params.length > 0);
           const type = member.kind === 'enum' || member.kind === 'define' ? '' : callable ? typeText(member.type) : fullType(member);
           const params = member.kind === 'define' ? `(${member.params.map((p) => p.name || typeText(p.type)).join(', ')})` : paramsText(member.params);
           const kind = kindOf(member);

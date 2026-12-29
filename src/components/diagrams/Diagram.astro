@@ -32,8 +32,8 @@ const svg = drawing?.svg
   .replace('<svg ', `<svg${graph ? ' class="is-code"' : ''} role="${drawing.linked ? 'group' : 'img'}" aria-labelledby="${id}-name" style="--width:${Math.ceil(drawing.width)}px" `);
 ---
 {svg ? (
-  <figure class="diagram" data-diagram>
-    <div class="diagram-view" tabindex="0"><Fragment set:html={svg} /></div>
+  <figure class="diagram" data-diagram data-pagefind-ignore={graph ? '' : undefined}>
+    <div class="diagram-view" tabindex="0" data-pagefind-ignore><Fragment set:html={svg} /></div>
     <button type="button" class="icon-button diagram-open" data-needs-js data-diagram-open aria-label={`${t('diagram.fullscreen')}: ${name}`} title={t('diagram.fullscreen')}><Icon name="expand" /></button>
     <figcaption>
       <span id={`${id}-name`} class:list={{ 'visually-hidden': !caption }}>{caption ?? name}</span>
@@ -42,7 +42,7 @@ const svg = drawing?.svg
     </figcaption>
   </figure>
 ) : graph ? (
-  <div class="diagram-text">
+  <div class="diagram-text" data-pagefind-ignore>
     <ul role="list" aria-label={name}>{relations.map((relation) => <li><code>{relation}</code></li>)}</ul>
   </div>
 ) : <DiagramSource engine="dot" source={dot} caption={caption} failed />}
@@ -109,6 +109,8 @@ const svg = drawing?.svg
     &[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
     .diagram-bar { display: flex; align-items: center; gap: var(--s1); padding: var(--s2) var(--s4); background: var(--band); }
     .diagram-bar p { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); font-weight: 600; }
+    /* On a phone the buttons leave no room for the name. */
+    @media (width < 48rem) { .diagram-bar { flex-wrap: wrap; justify-content: flex-end; } .diagram-bar p { flex-basis: 100%; } }
   }
   .diagram-stage { position: relative; overflow: hidden; cursor: grab; touch-action: none; }
   .diagram-stage:active { cursor: grabbing; }

@@ -1,6 +1,6 @@
 /** How a compound is laid out on its page: which groups its members form, in what order and with what ids. */
 import type { Access, Block, Compound, CompoundKind, Doc, Id, Member, Section } from '../../model/types';
-import { kindPlural, t, type AnyKind } from '../../lib/i18n';
+import { t, type AnyKind } from '../../lib/i18n';
 import { withoutScope } from '../../lib/graphviz';
 import { compound, nameOf } from '../../lib/site';
 import type { OutlineItem } from '../shell/types';
@@ -24,7 +24,7 @@ function sectionTitle(section: Section, inType: boolean): string {
   if (inType && section.kind === 'functions') return t(section.static ? 'section.staticFunctions' : 'section.memberFunctions');
   if (inType && section.kind === 'variables') return t(section.static ? 'section.staticVariables' : 'section.memberVariables');
   // The types themselves have their own list above, and two called "Types" would be confusing.
-  if (section.kind === 'types' && section.members.every((member) => member.kind === 'typedef')) return kindPlural('typedef');
+  if (section.kind === 'types' && section.members.every((member) => member.kind === 'typedef')) return t('kinds.typedef');
   return t(`section.${section.kind}`);
 }
 
@@ -99,11 +99,11 @@ const isAnonymous = (id: Id): boolean => compound(id)?.anonymous ?? false;
 export function innerGroups(c: Compound): { id: string; title: string; ids: Id[] }[] {
   const { groups, namespaces, concepts, classes, files, dirs, pages } = c.inner;
   return [
-    { id: 'inner--groups', title: kindPlural('group'), ids: groups },
-    { id: 'inner--namespaces', title: kindPlural('namespace'), ids: [...namespaces.filter((id) => !isAnonymous(id)), ...namespaces.filter(isAnonymous)] },
+    { id: 'inner--groups', title: t('kinds.group'), ids: groups },
+    { id: 'inner--namespaces', title: t('kinds.namespace'), ids: [...namespaces.filter((id) => !isAnonymous(id)), ...namespaces.filter(isAnonymous)] },
     { id: 'inner--types', title: isType(c) ? t('section.nested') : t('section.types'), ids: [...concepts, ...classes] },
-    { id: 'inner--files', title: kindPlural('file'), ids: [...dirs, ...files] },
-    { id: 'inner--pages', title: kindPlural('page'), ids: pages },
+    { id: 'inner--files', title: t('kinds.file'), ids: [...dirs, ...files] },
+    { id: 'inner--pages', title: t('kinds.page'), ids: pages },
   ].filter((group) => group.ids.length > 0);
 }
 

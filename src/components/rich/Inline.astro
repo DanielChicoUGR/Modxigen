@@ -1,9 +1,0 @@
----
-/** Text of the model with its links, code and formulas. Adds no element of its own. */
-import type { Inline } from '../../model/types';
-import { inlineHtml } from './html';
-
-interface Props { inlines: Inline[]; /** False where the text is a second copy, such as an index. */ anchors?: boolean; /** False inside a link. */ links?: boolean }
-const { inlines, anchors, links } = Astro.props;
----
-<Fragment set:html={inlineHtml(inlines, { anchors, links })} />

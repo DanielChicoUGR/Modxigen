@@ -41,7 +41,7 @@ export interface MemberEntry {
   values: Map<Id, string>;
 }
 
-/** What a member is searched by when only its id is left: "classcache_1_1Cache_1a2efa…" belongs to "classcache_1_1Cache". */
+/** What a member is searched by when only its id is left: "classtempo_1_1Scheduler_1a2efa…" belongs to "classtempo_1_1Scheduler". */
 const ownerInId = (id: Id): Id => id.replace(/_1[a-z]{1,2}[0-9a-f]{32,}$/, '');
 
 const API = new Set<CompoundKind>([

@@ -12,6 +12,7 @@ Doxyfile + sources ──doxygen──▶ XML ──src/doxygen──▶ Site (J
 | Reader | `src/doxygen/` | Doxygen XML to the model. The only code that knows about XML |
 | Model | `src/model/types.ts` | The contract. Plain JSON |
 | Site | `src/pages/`, `src/components/`, `src/layouts/`, `src/styles/` | Astro pages. The only input is the model |
+| Interface texts | `src/i18n/` | English and Spanish |
 | Fixture | `tests/fixture/` | Small C++ project that uses every supported command |
 
 ## Routes
@@ -19,22 +20,32 @@ Doxyfile + sources ──doxygen──▶ XML ──src/doxygen──▶ Site (J
 | URL | Content |
 |---|---|
 | `/` | Home: main page of the project and ways in |
-| `/guide/<slug>/` | Markdown and `\page` pages |
+| `/guide/`, `/guide/<slug>/` | Markdown and `\page` pages |
 | `/files/`, `/files/<path>/` | File tree; documentation of a file or folder |
 | `/source/<path>/` | Source code. Lines are `#L42` |
 | `/api/` | Index of types and namespaces |
 | `/api/<qualified name>/` | Class, struct, union, concept, namespace. `::` becomes `/`, templates are slugged |
-| `/groups/<slug>/` | `\defgroup` modules |
-| `/examples/<slug>/` | `\example` |
+| `/groups/`, `/groups/<slug>/` | `\defgroup` modules |
+| `/examples/`, `/examples/<slug>/` | `\example` |
 | `/404.html` | Not found |
+| `/symbols.json` | Names and addresses of every symbol, for the search |
 
-URLs are lower-risk than Doxygen's: readable, stable, and unique even on case-insensitive disks (the reader adds a
-suffix on collision).
+A section the project does not use has no pages and no link.
+
+Addresses come from names, so they are readable and stay the same between builds. They are unique even on disks that
+ignore case: the reader adds a suffix when two would collide.
 
 ## Configuration
 
 Everything Doxygen already knows comes from the project's `Doxyfile`. Only what Doxygen cannot say goes in an optional
 `modxigen.json` next to it: `{ "site", "base", "repository", "accent", "links": [{ "label", "href" }] }`.
+
+## Tests
+
+| Command | Checks |
+|---|---|
+| `bun test` | The command, the reader against the fixture, and the pieces of the site with logic of their own |
+| `bun run check:site <folder> [--base <path>]` | A finished site: every internal address and fragment exists, no repeated ids, one `h1` and a language per page, no link without a name, nothing loaded from another host |
 
 ## Rules
 

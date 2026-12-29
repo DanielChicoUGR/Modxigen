@@ -6,7 +6,7 @@
  * include the deployment base: the site adds it with `href()` from src/lib/url.ts.
  */
 
-/** Doxygen's own identifier (`refid`), e.g. "classcache_1_1Cache_1a2efa…". Stable for a given signature. */
+/** Doxygen's own identifier (`refid`), e.g. "classtempo_1_1Scheduler_1a2efa…". Stable for a given signature. */
 export type Id = string;
 
 // ---------- Rich text ----------
@@ -108,7 +108,7 @@ export interface BaseRef { id?: Id; name: string; access: Access; virtual: boole
 export interface Compound {
   id: Id;
   kind: CompoundKind;
-  /** Fully qualified, e.g. "cache::Cache". For files, the project-relative path. For pages, the page name. */
+  /** Fully qualified, e.g. "tempo::Scheduler". For files, the project-relative path. For pages, the page name. */
   name: string;
   /** What a person calls it: last component, file name or page title. */
   title: string;
@@ -219,7 +219,7 @@ export interface Site {
   sources: Record<Id, SourceFile>;
   /** Every linkable id (compounds, members, enum values, sections) to its URL. */
   urls: Record<Id, string>;
-  /** Text shown for an id when a link needs a label ("cache::Cache::lookup"). */
+  /** Text shown for an id when a link needs a label ("tempo::Scheduler::run_for"). */
   names: Record<Id, string>;
   /** Page used as home (USE_MDFILE_AS_MAINPAGE or \mainpage), if any. */
   home?: Id;

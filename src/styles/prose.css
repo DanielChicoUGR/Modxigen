@@ -34,7 +34,7 @@
   .prose details > summary { font-weight: 600; }
   .prose details > summary ~ * { margin-top: var(--s3); }
 
-  figure { display: grid; gap: var(--s2); }
+  figure { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
   figcaption, .prose caption { color: var(--ink-3); font-size: var(--text-sm); text-align: left; }
 
   /* Tables scroll inside their box, never the page. Rows are bands, like the listing. */

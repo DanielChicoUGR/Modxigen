@@ -1,13 +1,20 @@
 ---
-/** A page per type, concept and namespace. The address is the one the model gives. */
-import type { GetStaticPaths } from 'astro';
+/** The reference: the index of types and namespaces, and a page for each one. Nothing at all when the project has none. */
+import type { Compound } from '../../model/types';
+import ApiIndex from '../../components/reference/ApiIndex.astro';
 import Reference from '../../components/reference/Reference.astro';
 import { compounds } from '../../lib/site';
 
-export const getStaticPaths = (() => compounds
-  .filter((c) => c.url.startsWith('/api/'))
-  .map((compound) => ({ params: { path: compound.url.slice('/api/'.length, -1) }, props: { compound } }))) satisfies GetStaticPaths;
+export const getStaticPaths = () => {
+  const pages = compounds.filter((c) => c.url.startsWith('/api/'));
+  if (pages.length === 0) return [];
+  return [
+    { params: { path: undefined }, props: {} },
+    ...pages.map((compound) => ({ params: { path: compound.url.slice('/api/'.length, -1) }, props: { compound } })),
+  ];
+};
 
+interface Props { compound?: Compound }
 const { compound } = Astro.props;
 ---
-<Reference compound={compound} />
+{compound ? <Reference compound={compound} /> : <ApiIndex />}

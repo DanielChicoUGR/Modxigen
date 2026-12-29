@@ -22,7 +22,7 @@ const hasPlace = place !== undefined && c.kind !== 'namespace' && c.kind !== 'gr
 ---
 <header class="page-head">
   <h1 class:list={['page-title', { 'is-code': isCode }]}>{scope && <span class="scope"><Name text={scope} /></span>}<Name text={c.title} /></h1>
-  <div class="page-facts">
+  <div class="page-facts" data-pagefind-ignore>
     <Kind kind={c.kind} label />
     {c.modifiers.includes('abstract') && <span>{t('modifier.abstract')}</span>}
     {c.modifiers.includes('inline') && <code>inline</code>}

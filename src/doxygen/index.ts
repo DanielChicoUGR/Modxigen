@@ -89,7 +89,7 @@ class Reader {
         files: all.filter((compound) => compound.kind === 'file').length,
         lines: Object.values(sources).reduce((sum, source) => sum + (source.lines[source.lines.length - 1]?.n ?? 0), 0),
         types: all.filter((compound) => CLASSES.has(compound.kind) || compound.kind === 'concept').length
-          + count((member) => member.kind === 'enum' || member.kind === 'typedef'),
+          + count((member) => member.kind === 'enum' && member.name !== ''),
         functions: count((member) => ['function', 'signal', 'slot'].includes(member.kind)),
       },
       generator: { doxygen: this.index.attrs.version ?? '', modxigen: this.options.version },

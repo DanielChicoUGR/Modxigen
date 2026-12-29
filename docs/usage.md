@@ -10,6 +10,7 @@ ModXigen writes a temporary configuration that includes your `Doxyfile` and chan
 |---|---|---|
 | `GENERATE_XML`, `XML_PROGRAMLISTING` | `YES` | This is what ModXigen reads |
 | Other output formats, `GENERATE_TAGFILE` | off | Not needed, and your project may be read-only |
+| `STRIP_CODE_COMMENTS` | `NO` | Source pages have a button to show or hide the documentation comments |
 | `OUTPUT_DIRECTORY`, `CREATE_SUBDIRS` | a temporary folder, `NO` | Nothing is written in your project |
 | `WARN_LOGFILE`, `QUIET` | empty, `YES` | Warnings go to the terminal; progress does not |
 | `WARN_AS_ERROR` | `FAIL_ON_WARNINGS` if you set it to anything but `NO` | It still fails, after showing all the warnings |
@@ -72,9 +73,9 @@ It goes next to the `Doxyfile`. An unknown key or a wrong value is an error.
 |---|---|
 | `site` | Origin the site is served from, without a path: `https://docs.example.com` |
 | `base` | Path under that origin: `/my-project/`. Default: `/` |
-| `repository` | Web address of the repository |
+| `repository` | Web address of the repository. Files link to `<repository>/blob/HEAD/<path>`, the form GitHub uses |
 | `accent` | Main color: `#0a7f5a`, or a CSS color function such as `oklch(0.5 0.1 158)` |
-| `links` | Extra links: a list of `{ "label", "href" }`. `href` is a full address, `mailto:` or a path that starts with `/` |
+| `links` | Extra links: a list of `{ "label", "href" }`. `href` is a full address, `mailto:` or a path that starts with `/`, which counts from the root of the server and not from `base` |
 
 `--site` and `--base` win over the file.
 

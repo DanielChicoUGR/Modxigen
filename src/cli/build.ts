@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,6 +62,8 @@ export async function build(options: Options, version: string): Promise<void> {
   console.log('Building the search index');
   await runTool('Pagefind', ['node_modules/pagefind/lib/runner/bin.cjs', '--site', work.html], work);
 
+  removeUnusedPagefind(join(work.html, 'pagefind'));
+
   publish(work.html, out, { generator: `modxigen ${version}`, owner: outputOwner(out, doxyfile.folder) });
   const files = listFiles(work.html);
   const bytes = files.reduce((sum, file) => sum + statSync(join(work.html, file)).size, 0);
@@ -72,6 +74,13 @@ export async function build(options: Options, version: string): Promise<void> {
     `Pages: ${pages}, ${(bytes / 1e6).toFixed(1)} MB. Documented files: ${site.stats.files}, types: ${site.stats.types}, ` +
       `functions: ${site.stats.functions}.`,
   );
+}
+
+/** Pagefind also writes its own search box in several flavors. The site has its own, which only needs the engine. */
+function removeUnusedPagefind(folder: string): void {
+  for (const file of readdirSync(folder)) {
+    if (/^pagefind-(ui|modular-ui|component-ui|highlight)\./.test(file)) rmSync(join(folder, file));
+  }
 }
 
 async function runDoxygen(doxyfile: Doxyfile, work: Work, allowWarnings: boolean): Promise<string> {

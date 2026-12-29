@@ -74,7 +74,7 @@ Space: `--s1` to `--s8` (4, 8, 12, 16, 24, 32, 48, 72px). Radius: 3px on control
 | Slot | |
 |---|---|
 | default | Content of `<main>` |
-| `nav` | Left column, usually a `Tree`. A drawer under 1024px. Without it there is no column |
+| `nav` | Left column, usually `SiteNav`. A drawer under 1024px. Without it there is no column |
 | `outline` | Extra content under the outline. A drawer under 1280px |
 | `search` | Search dialog, at the end of `<body>`. It opens on click of any `[data-search-open]` and owns the `/` key |
 | `head` | Extra tags in `<head>` |
@@ -92,10 +92,11 @@ Call `setLanguage(site.project.lang)` where the model is loaded, before any `t()
 | `Kind` | `kind`, `label?` (write the word), `size?` |
 | `AccessMark` | `access`, `label?`. Empty for public |
 | `Name` | `text`. Lets long identifiers and paths break at sensible places |
-| `Tree` | `nodes: TreeNode[]`, `code?`, `label?`. URLs without the base |
-| `CopyButton` | one of `text`, `from` (element id), `link` (anchor id); `label?` |
+| `CopyButton` | one of `from` (id of the `<code>` of a listing) or `link` (id of an anchor) |
 | `Note` | `kind`, `title?`; slots default and `title` |
-| `EmptyState` | `title`, `text?`; default slot for actions |
+
+The marks of the kinds are in `marks.ts`. Every list of things that have a page is an `IndexRows`
+(`src/components/browse`).
 
 ### Shared classes (`src/styles`)
 
@@ -126,13 +127,15 @@ Content starts at the text line. `.band-row` makes an element reach across the g
 ```
 
 - A signature has one `<code>` per line; continuation lines hang four characters in.
-- A listing. Lines are blocks, so there must be **no whitespace between them**. The number comes from CSS and is never copied.
-  `.line-doc` marks lines that define something documented. For snippets add `data-snippet` and leave the numbers out.
+- A listing. Lines are blocks, so there must be **no whitespace between them**. The number comes from CSS (`data-n`) and is never copied.
+  `.line-doc` marks lines that define something documented. For snippets add `data-snippet`, leave the numbers out and
+  end each line with a line break, inside its `<span>`.
 
 ```html
 <div class="listing-box band-row">
-  <pre class="listing" tabindex="0"><code><span class="line" id="L42"><a class="line-number" href="#L42" data-n="42" aria-label="Line 42"></a><a class="line-doc" href="/api/…" aria-label="…"><!-- Icon reference --></a><span class="tok-keyword">class</span> …</span></code></pre>
+  <pre class="listing" tabindex="0"><code><span class="line" id="L42"><a class="line-number" href="#L42" data-n="42" tabindex="-1"></a><a class="line-doc" href="/api/…" aria-label="…"><!-- Icon reference --></a><span class="tok-keyword">class</span> …</span></code></pre>
 </div>
 ```
 
-Things that need JavaScript get `data-needs-js` and disappear without it.
+Things that need JavaScript get `data-needs-js` and disappear without it. Things the text search should not read, such as
+signatures, line numbers and indexes, get `data-pagefind-ignore`.

@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CHARACTERS } from '../../src/doxygen/characters';
 import { child, children, decode, elements, isEl, parseXml, textOf, type El, type Node } from '../../src/doxygen/xml';
-import type { Block, Compound, Doc, Inline, Member, Site } from '../../src/model/types';
+import type { Block, Compound, Doc, Inline, Member } from '../../src/model/types';
 import type { Project } from './doxygen';
 
 // ---------- Text of the model ----------
@@ -122,7 +122,7 @@ function walk(value: unknown, visit: (object: Record<string, unknown>) => void):
   }
 }
 
-function pageIds(site: Site, compound: Compound): string[] {
+function pageIds(compound: Compound): string[] {
   const ids = ownMembers(compound).flatMap((member) => [member.anchor, ...member.enumValues.map((value) => value.anchor)]);
   const collect = (value: unknown): void => walk(value, (object) => {
     if ((object.t === 'heading' || object.t === 'anchor') && typeof object.id === 'string') ids.push(object.id);
@@ -165,7 +165,7 @@ export function invariants(project: () => Project): void {
 
   test('every url leads to an element of its page', () => {
     const { site } = project();
-    const byUrl = new Map(Object.values(site.compounds).map((compound) => [compound.url, new Set(pageIds(site, compound))]));
+    const byUrl = new Map(Object.values(site.compounds).map((compound) => [compound.url, new Set(pageIds(compound))]));
     const lost = Object.values(site.urls).filter((url) => {
       const [page = '', anchor] = url.split('#');
       return !byUrl.has(page) || (anchor !== undefined && !byUrl.get(page)!.has(anchor));
@@ -183,7 +183,7 @@ export function invariants(project: () => Project): void {
 
   test('ids are unique in each page', () => {
     const { site } = project();
-    const repeated = Object.values(site.compounds).flatMap((compound) => duplicates(pageIds(site, compound)).map((id) => `${compound.url}#${id}`));
+    const repeated = Object.values(site.compounds).flatMap((compound) => duplicates(pageIds(compound)).map((id) => `${compound.url}#${id}`));
     expect(repeated).toEqual([]);
   });
 

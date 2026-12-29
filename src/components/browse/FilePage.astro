@@ -6,7 +6,7 @@ import { site } from '../../lib/site';
 import { href } from '../../lib/url';
 import Page from '../nav/Page.astro';
 import Members from '../reference/Members.astro';
-import { memberGroups, memberOutline } from '../reference/model';
+import { isDocumented, memberGroups, memberOutline } from '../reference/model';
 import { inlineHtml } from '../rich/html';
 import type { OutlineItem } from '../shell/types';
 import { definitions } from '../source/symbols';
@@ -24,6 +24,8 @@ const source = site.sources[c.id];
 const online = repositoryUrl(c.name);
 const own = new Set(c.sections.flatMap((section) => section.members).map((member) => member.id));
 const defines = source ? definitions(source).filter((d) => d.depth === 0 && !own.has(d.id)) : [];
+// A page that only has its name is already found by that name.
+const hasText = own.size > 0 || isDocumented(c.doc);
 const folder = c.name.slice(0, -c.title.length);
 
 const outline: OutlineItem[] = [
@@ -34,7 +36,7 @@ const outline: OutlineItem[] = [
   ...(c.includedBy.length > 0 ? [{ id: 'file--includedBy', text: t('rel.includedBy') }] : []),
 ];
 ---
-<Page title={c.name} description={description(c)} section="files" current={c.url} crumbs={fileCrumbs(c.name)} outline={outline}>
+<Page title={c.name} description={description(c)} section="files" current={c.url} crumbs={fileCrumbs(c.name)} outline={outline} indexed={hasText}>
   <header class="page-head">
     <h1 class="page-title is-code">{folder && <span class="scope"><Name text={folder} /></span>}<Name text={c.title} /></h1>
     <p class="page-facts" data-pagefind-ignore>

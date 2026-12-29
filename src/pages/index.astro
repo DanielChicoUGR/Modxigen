@@ -56,7 +56,7 @@ const outline: OutlineItem[] = [
   {guides.length > 0 && (
     <section class="section">
       <div class="section-head"><h2 id="home--guides">{t('home.guides')}</h2></div>
-      <IndexRows rows={guides.map(({ compound, depth }) => ({ compound: compound!, depth }))} />
+      <IndexRows rows={guides.map(({ compound, label, depth }) => ({ item: compound!, label, depth }))} />
     </section>
   )}
   {types.length > 0 && (
@@ -68,7 +68,7 @@ const outline: OutlineItem[] = [
   {files.length > 0 && (
     <section class="section">
       <div class="section-head"><h2 id="home--files">{t('nav.files')}</h2></div>
-      <IndexRows rows={files.map(({ compound, label }) => ({ compound: compound!, label }))} />
+      <IndexRows rows={files.map(({ compound, label }) => ({ item: compound!, label }))} />
     </section>
   )}
 </Page>

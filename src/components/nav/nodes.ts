@@ -64,7 +64,11 @@ function typeNodes(namespaces: Id[], types: Id[], enums: NavNode[]): NavNode[] {
   ];
 }
 
-export const apiTree = once(() => typeNodes(site.roots.namespaces, [...site.roots.concepts, ...site.roots.classes], []));
+export const apiTree = once(() => typeNodes(
+  site.roots.namespaces, [...site.roots.concepts, ...site.roots.classes],
+  // Enumerations outside any namespace belong to their file.
+  compounds.filter((c) => c.kind === 'file').flatMap(enumsOf),
+));
 
 /** Lists that Doxygen makes from \todo and the like. They are useful, but nobody starts there. */
 export const LISTS = new Set(['todo', 'bug', 'test', 'deprecated']);

@@ -1,6 +1,6 @@
 /** Behavior of the search dialog. The list is a combobox popup: the focus stays in the field and the arrows move the choice. */
 import { icons, type IconName } from '../ui/icons';
-import { marks as kindMarks } from '../nav/marks';
+import { marks as kindMarks } from '../ui/marks';
 import { searchText, type TextHit } from './fulltext';
 import { loadSymbols, type Loaded } from './load';
 import { search, type Hit } from './match';
@@ -36,6 +36,10 @@ function icon(name: IconName): SVGElement {
   return holder.content.firstElementChild as SVGElement;
 }
 
+/** Text that may break after "::", "/" and "_", so that a phone does not cut it in the middle of a word. */
+const breakable = (text: string): (Node | string)[] =>
+  text.split(/(?<=::|[/_])/).flatMap((part, i) => (i > 0 ? [document.createElement('wbr'), part] : [part]));
+
 /** The name with the letters that matched marked. */
 function highlighted(name: string, marked: number[]): Node[] {
   const parts: Node[] = [];
@@ -62,7 +66,7 @@ function option(url: string, ...children: Node[]): HTMLAnchorElement {
 function nameOption(hit: Hit, kindNames: Loaded['kindNames']): HTMLAnchorElement {
   const isPath = hit.kind === 'file' || hit.kind === 'dir';
   const isTitle = hit.kind === 'page' || hit.kind === 'group';
-  const scope = hit.scope && element('span', 'hit-scope', hit.scope + (isPath ? '/' : '::'));
+  const scope = hit.scope && element('span', 'hit-scope', ...breakable(hit.scope + (isPath ? '/' : '::')), document.createElement('wbr'));
   const name = element('span', isTitle ? 'hit-name is-title' : 'hit-name', ...(scope ? [scope] : []), element('b', '', ...highlighted(hit.name, hit.marks)));
   const kind = element('span', 'hit-kind', (kindNames.get(hit.kind) ?? '') + (hit.same > 1 ? ` × ${hit.same}` : ''));
   const brief = hit.brief ? [element('span', 'hit-brief', hit.brief)] : [];

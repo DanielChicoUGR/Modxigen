@@ -1,13 +1,14 @@
 /**
  * Navigation as compact HTML. The tree is on every page, so its size multiplies: marks are references to one set of
- * shapes and there is no element that does nothing. Class names and look are the ones of ui/Tree.astro.
+ * shapes and there is no element that does nothing. Links and toggles are separate controls, so both work with the
+ * keyboard and without JavaScript. The styles are in SiteNav.astro.
  */
 import { escapeHtml } from '../rich/html';
 import { icons, type IconName } from '../ui/icons';
+import { marks } from '../ui/marks';
 import type { AnyKind } from '../../lib/i18n';
 import { t } from '../../lib/i18n';
 import { href } from '../../lib/url';
-import { marks } from './marks';
 import type { NavNode } from './nodes';
 
 /** Over this many entries, branches away from the current page are links to their own page, where they open. */

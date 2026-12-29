@@ -4,20 +4,12 @@
  * `label` writes the word next to the mark; without it the word is still there for screen readers and as a tooltip.
  */
 import Icon from './Icon.astro';
-import type { IconName } from './icons';
+import { marks } from './marks';
 import { kindName, type AnyKind } from '../../lib/i18n';
 
 interface Props { kind: AnyKind; label?: boolean; size?: number }
 const { kind, label = false, size = 16 } = Astro.props;
 
-const marks: Record<AnyKind, IconName> = {
-  class: 'bracesFull', struct: 'braces', union: 'bracesSplit', interface: 'braces', exception: 'warning',
-  protocol: 'braces', category: 'braces', service: 'bracesFull', singleton: 'bracesFull', concept: 'angle', type: 'equals',
-  enum: 'enumeration', enumValue: 'value', namespace: 'scope', module: 'group',
-  function: 'parens', constructor: 'parensPlus', destructor: 'parens', operator: 'parens', variable: 'value', property: 'value',
-  typedef: 'equals', define: 'hash', friend: 'friend', event: 'signal', signal: 'signal', slot: 'slot', other: 'value',
-  file: 'file', dir: 'folder', group: 'group', page: 'page', example: 'example',
-};
 const name = kindName(kind);
 ---
 <span class="kind" title={label ? undefined : name}><Icon name={marks[kind]} size={size} /><span class:list={{ 'visually-hidden': !label }}>{name}</span></span>

@@ -45,17 +45,17 @@ const documented = isDocumented(doc) || member.enumValues.some((value) => isDocu
 <article class="member" data-access={member.access}>
   <header class="member-line band-row">
     {line !== undefined && (lineUrl
-      ? <a class="member-number" href={href(lineUrl)} aria-label={`${t('code.viewSource')}: ${t('rel.fileLine', { file: location!.file, n: line })}`}>{line}</a>
-      : <span class="member-number">{line}</span>)}
+      ? <a class="member-number" data-pagefind-ignore href={href(lineUrl)} aria-label={`${t('code.viewSource')}: ${t('rel.fileLine', { file: location!.file, n: line })}`}>{line}</a>
+      : <span class="member-number" data-pagefind-ignore>{line}</span>)}
     {compact
       ? <h3 class="member-name signature code-links is-compact" id={anchor} set:html={signature} />
       : <h3 class="member-name" id={anchor}>{member.name ? <Name text={member.name} /> : t('doc.anonymous')}</h3>}
-    <div class="member-tools">
+    <div class="member-tools" data-pagefind-ignore>
       {!documented && <span>{t('doc.undocumented')}</span>}
       <AccessMark access={member.access} />
       <CopyButton link={anchor} />
     </div>
-    {!compact && <div class="signature code-links" set:html={signature} />}
+    {!compact && <div class="signature code-links" data-pagefind-ignore set:html={signature} />}
     {hasContract(doc) && <Contract doc={doc} />}
   </header>
   {(hasText || hasFacts || member.enumValues.length > 0) && (
@@ -70,11 +70,11 @@ const documented = isDocumented(doc) || member.enumValues.some((value) => isDocu
       {hasFacts && (
         <DocSections doc={doc} under={3} contract={false}>
           {longValue !== undefined && <section class="fact"><h4>{t('doc.initializer')}</h4><pre class="long-value" tabindex="0"><code>{longValue.replace(/^=\s*/, '')}</code></pre></section>}
-          {relations.map((relation) => <section class="fact"><h4>{relation.title}</h4><div><Names ids={relation.ids} scope={scope} limit={6} /></div></section>)}
+          {relations.map((relation) => <section class="fact" data-pagefind-ignore><h4>{relation.title}</h4><div><Names ids={relation.ids} scope={scope} limit={6} /></div></section>)}
           {places.map((place) => {
             const url = sourceUrl(place.file, place.line);
             const text = t('rel.fileLine', { file: place.file, n: place.line });
-            return <section class="fact"><h4>{place.title}</h4><p>{url ? <a href={href(url)}><Name text={text} /></a> : <Name text={text} />}</p></section>;
+            return <section class="fact" data-pagefind-ignore><h4>{place.title}</h4><p>{url ? <a href={href(url)}><Name text={text} /></a> : <Name text={text} />}</p></section>;
           })}
         </DocSections>
       )}

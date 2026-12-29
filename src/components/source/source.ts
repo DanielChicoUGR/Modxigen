@@ -66,14 +66,6 @@ selection.querySelector('button')!.addEventListener('click', () => {
   scrollTo(scrollX, scrollY);
 });
 
-// ---------- Copy ----------
-
-// The whole file, hidden comments included. It is read when it is asked for, just before the button copies `data-copy`.
-document.querySelector<HTMLElement>('.source-bar .copy')!.addEventListener('click', ({ currentTarget }) => {
-  const lines = Array.from(code.children, (line) => line.textContent!.replace('\n', ''));
-  (currentTarget as HTMLElement).dataset.copy = `${lines.join('\n')}\n`;
-});
-
 // ---------- Documentation comments ----------
 
 if (comments) {

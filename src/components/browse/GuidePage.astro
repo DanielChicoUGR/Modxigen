@@ -39,7 +39,7 @@ const outline = [
   {subpages.length > 0 && (
     <section class="section">
       <div class="section-head"><h2 id="guide--subpages">{t('guide.subpages')}</h2></div>
-      <IndexRows rows={subpages.map((compound) => ({ compound }))} />
+      <IndexRows rows={subpages.map((page) => ({ item: page, label: page.title }))} />
     </section>
   )}
   {(previous || next) && (

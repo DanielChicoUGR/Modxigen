@@ -1,10 +1,9 @@
 ---
 /** Every namespace and every type, by namespace, with a filter: five types or five hundred, the way in is the same. */
-import Page from '../../components/nav/Page.astro';
-import CompoundRows from '../../components/reference/CompoundRows.astro';
-import { isType, namespaceOf } from '../../components/reference/model';
-import EmptyState from '../../components/ui/EmptyState.astro';
-import Name from '../../components/ui/Name.astro';
+import Page from '../nav/Page.astro';
+import CompoundRows from './CompoundRows.astro';
+import { isType, namespaceOf } from './model';
+import Name from '../ui/Name.astro';
 import type { Compound, Id } from '../../model/types';
 import { count, t } from '../../lib/i18n';
 import { compounds, site } from '../../lib/site';
@@ -26,9 +25,9 @@ for (const c of namespaces) spaceOf(c.name, c);
 for (const c of compounds) {
   if (isType(c)) spaceOf(namespaceOf(c)).types.push({ id: c.id, name: c.name });
   // Doxygen counts enumerations as members, but they are types for who looks for one.
-  if (c.kind === 'namespace' || isType(c)) {
+  if (c.kind === 'namespace' || c.kind === 'file' || isType(c)) {
     for (const member of c.sections.flatMap((section) => section.members)) {
-      if (member.kind === 'enum' && member.owner === c.id && member.name && member.access !== 'private') {
+      if (member.kind === 'enum' && member.owner === c.id && member.name) {
         spaceOf(namespaceOf(c)).types.push({ id: member.id, name: member.qualified });
       }
     }
@@ -40,7 +39,7 @@ const total = withTypes.reduce((sum, space) => sum + space.types.length, 0);
 const titleOf = (space: Space) => space.name || t('api.global');
 const id = (i: number) => `types--${i + 1}`;
 ---
-<Page title={t('nav.api')} section="api" current="/api/" indexed={false} crumbs={[{ label: t('nav.api') }]}
+<Page title={t('nav.api')} section="api" current="/api/" indexed={false}
   outline={[
     ...(namespaces.length > 0 ? [{ id: 'page--namespaces', text: t('kinds.namespace') }] : []),
     ...(withTypes.length > 0 ? [{ id: 'page--types', text: t('section.types') }] : []),
@@ -52,7 +51,6 @@ const id = (i: number) => `types--${i + 1}`;
       <p class="page-facts"><span>{count('count.types', total)}</span><span>{count('count.functions', site.stats.functions)}</span></p>
       {namespaces.length + total > 12 && <input class="field api-filter" type="search" data-needs-js data-filter placeholder={t('list.filterLabel')} aria-label={t('list.filterLabel')} autocomplete="off" spellcheck="false" />}
     </header>
-    {namespaces.length + total === 0 && <EmptyState title={t('api.empty')} />}
     <p class="no-match" hidden data-no-match data-text={t('list.noMatch', { query: '{query}' })} role="status"></p>
 
     {namespaces.length > 0 && (
@@ -76,7 +74,7 @@ const id = (i: number) => `types--${i + 1}`;
 </Page>
 
 <script>
-  import '../../components/reference/filter';
+  import './filter';
 </script>
 
 <style>

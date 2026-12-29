@@ -8,7 +8,6 @@ import { es } from '../i18n/es';
 
 const languages: Record<string, Messages> = { en, es };
 
-let language = 'en';
 let messages: Messages = en;
 let numbers = new Intl.NumberFormat('en');
 let plurals = new Intl.PluralRules('en');
@@ -16,14 +15,11 @@ let plurals = new Intl.PluralRules('en');
 /** `lang` is `Site.project.lang` (BCP 47). Languages without a translation use English texts. */
 export function setLanguage(lang: string): void {
   const primary = lang.toLowerCase().split('-')[0] ?? '';
-  language = primary in languages ? primary : 'en';
+  const language = primary in languages ? primary : 'en';
   messages = languages[language] ?? en;
   numbers = new Intl.NumberFormat(language);
   plurals = new Intl.PluralRules(language);
 }
-
-/** Language the interface is really shown in, for `lang` attributes when the project's own is not translated. */
-export const interfaceLanguage = (): string => language;
 
 export type Values = Record<string, string | number>;
 
@@ -46,4 +42,3 @@ export function count(key: CountKey, n: number): string {
 export type AnyKind = CompoundKind | MemberKind | 'constructor' | 'destructor' | 'operator' | 'enumValue';
 
 export const kindName = (kind: AnyKind): string => t(`kind.${kind}`);
-export const kindPlural = (kind: AnyKind): string => t(`kinds.${kind}`);

@@ -45,7 +45,8 @@
   }
   .line-doc:hover { background: var(--fill); color: var(--on-fill); }
 
-  .line:is(:target, [data-marked]) { --line-ground: var(--mark); scroll-margin-top: 30vh; }
+  /* It stops just above the line that the outline of the page reads at, a quarter of the way down. */
+  .line:is(:target, [data-marked]) { --line-ground: var(--mark); scroll-margin-top: max(0px, 24vh - var(--bar) - var(--s4)); }
 
   .listing-title { padding: var(--s2) var(--s4); background: var(--band-strong); font-size: var(--text-sm); }
   .listing-box:has(> .copy) .line { padding-right: 3rem; }

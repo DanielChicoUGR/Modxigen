@@ -8,7 +8,8 @@
     "modxigen": "bin/modxigen.ts"
   },
   "scripts": {
-    "test": "bun test"
+    "test": "bun test",
+    "check:site": "bun tests/site/check.ts"
   },
   "dependencies": {
     "astro": "7.5.4",

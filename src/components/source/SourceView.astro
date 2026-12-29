@@ -22,7 +22,7 @@ const name = file.path.split('/').at(-1)!;
     <button type="button" class="icon-button" aria-label={t('source.clearSelection')}><Icon name="close" size={14} /></button>
   </span>
   {hasDocs && <label class="source-switch" data-needs-js><input type="checkbox" data-comments checked /> <span class="wide">{t('source.docComments')}</span><span class="narrow">{t('source.docComments.short')}</span></label>}
-  <CopyButton text="" />
+  <CopyButton from="source--code" />
 </div>
 <div class="listing-box band-row">
   <pre class="listing" tabindex="0" aria-label={file.path}><code id="source--code" set:html={html} /></pre>

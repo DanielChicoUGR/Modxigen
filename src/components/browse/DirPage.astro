@@ -15,8 +15,8 @@ import { description } from './summary';
 
 interface Props { compound: Compound }
 const { compound: c } = Astro.props;
-const rows = flatten(folderNodes(c)).map(({ compound, depth, label }) => ({ compound: compound!, depth, label }));
-const files = rows.filter((row) => row.compound.kind === 'file').map((row) => row.compound);
+const rows = flatten(folderNodes(c)).map(({ compound, depth, label }) => ({ item: compound!, depth, label }));
+const files = rows.filter((row) => row.item.kind === 'file').map((row) => row.item);
 const lines = files.reduce((sum, file) => sum + (sourceOf(file.name)?.lines.at(-1)?.n ?? 0), 0);
 const folder = c.name.slice(0, -c.title.length);
 const outline: OutlineItem[] = c.outline.length > 0 ? [...c.outline, { id: 'dir--contents', text: t('files.contents') }] : [];

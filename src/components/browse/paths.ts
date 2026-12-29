@@ -2,7 +2,7 @@
 import type { Crumb } from '../shell/types';
 import type { Compound } from '../../model/types';
 import { t } from '../../lib/i18n';
-import { compounds, config } from '../../lib/site';
+import { compounds, inRepository } from '../../lib/site';
 
 const dirsByPath = new Map<string, Compound>(compounds.filter((c) => c.kind === 'dir').map((c) => [c.name, c]));
 
@@ -20,4 +20,4 @@ export function fileCrumbs(path: string): Crumb[] {
 }
 
 export const repositoryUrl = (path: string): string | undefined =>
-  config.repository && `${config.repository.replace(/\/+$/, '')}/blob/HEAD/${path.split('/').map(encodeURIComponent).join('/')}`;
+  inRepository(path.split('/').map(encodeURIComponent).join('/'));

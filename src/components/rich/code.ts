@@ -15,9 +15,9 @@ export const spansHtml = (spans: CodeSpan[]): string => spans.map(({ s, k, ref }
   return k ? `<span${attributes}>${text}</span>` : text;
 }).join('');
 
-/** No blanks between lines: they are blocks inside a `<pre>`. */
+/** Lines are blocks inside a `<pre>`, so their line breaks are not seen, but the search and whoever copies need them. */
 export const linesHtml = (lines: CodeLine[]): string =>
-  lines.map((line) => `<span class="line">${spansHtml(line.spans)}</span>`).join('');
+  lines.map((line) => `<span class="line">${spansHtml(line.spans)}\n</span>`).join('');
 
 export const linesText = (lines: CodeLine[]): string =>
   lines.map((line) => line.spans.map((span) => span.s).join('')).join('\n');

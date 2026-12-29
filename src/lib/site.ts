@@ -3,18 +3,11 @@
  * read texts with `t()` before it.
  */
 import { readFileSync } from 'node:fs';
+import type { SiteConfig } from '../cli/config';
 import type { Frame } from '../components/shell/types';
 import type { Compound, Id, Member, Site, SourceFile } from '../model/types';
 import { setLanguage, t } from './i18n';
 
-/** What modxigen.json says, as the command leaves it in MODXIGEN_CONFIG. */
-export interface Config {
-  site?: string;
-  base: string;
-  repository?: string;
-  accent?: string;
-  links: { label: string; href: string }[];
-}
 
 function readJson<T>(path: string | undefined): T | undefined {
   return path ? (JSON.parse(readFileSync(path, 'utf8')) as T) : undefined;
@@ -28,7 +21,8 @@ function loadSite(): Site {
 }
 
 export const site: Site = loadSite();
-export const config: Config = { base: '/', links: [], ...readJson<Partial<Config>>(process.env.MODXIGEN_CONFIG) };
+/** What modxigen.json and the command line say, as the command leaves it in MODXIGEN_CONFIG. */
+export const config: SiteConfig = { base: '/', links: [], ...readJson<Partial<SiteConfig>>(process.env.MODXIGEN_CONFIG) };
 
 setLanguage(site.project.lang);
 
@@ -67,7 +61,10 @@ export function sourceUrl(path: string | undefined, line?: number): string | und
   return line && line <= source.lines.length ? `${source.url}#L${line}` : source.url;
 }
 
-const { roots } = site;
+/** Address of a file of the project in its repository, in the form GitHub uses. `path` is already encoded for an address. */
+export const inRepository = (path: string): string | undefined =>
+  config.repository && `${config.repository.replace(/\/+$/, '')}/blob/HEAD/${path}`;
+
 const has = (...kinds: Compound['kind'][]): boolean => compounds.some((c) => kinds.includes(c.kind));
 
 /** The same on every page. Sections the project does not have are left out. */
@@ -77,7 +74,7 @@ export const frame: Frame = {
   sections: [
     { id: 'home', label: t('nav.home'), url: '/' },
     ...(compounds.some((c) => c.kind === 'page' && c.id !== site.home) ? [{ id: 'guides', label: t('nav.guides'), url: '/guide/' }] : []),
-    ...(roots.classes.length + roots.namespaces.length + roots.concepts.length > 0 ? [{ id: 'api', label: t('nav.api'), url: '/api/' }] : []),
+    ...(compounds.some((c) => c.url.startsWith('/api/')) ? [{ id: 'api', label: t('nav.api'), url: '/api/' }] : []),
     ...(has('file') ? [{ id: 'files', label: t('nav.files'), url: '/files/' }] : []),
     ...(has('group') ? [{ id: 'groups', label: t('nav.groups'), url: '/groups/' }] : []),
     ...(has('example') ? [{ id: 'examples', label: t('nav.examples'), url: '/examples/' }] : []),

@@ -5,7 +5,7 @@
 import katex from 'katex';
 import type { Id, Inline } from '../../model/types';
 import { href, isExternal } from '../../lib/url';
-import { compound, config, enumOf, memberOf, nameOf, urlOf } from '../../lib/site';
+import { compound, enumOf, inRepository, memberOf, nameOf, urlOf } from '../../lib/site';
 
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 export const escapeHtml = (text: string): string => text.replace(/[&<>"]/g, (c) => ESCAPES[c] ?? c);
@@ -42,7 +42,9 @@ function one(inline: Inline, options: InlineOptions, inCode: boolean): string {
     }
     case 'image': return imageHtml(inline);
     case 'math': {
-      const html = katex.renderToString(inline.tex, { output: 'mathml', displayMode: inline.display, throwOnError: false, strict: 'ignore' });
+      const html = katex.renderToString(inline.tex, { output: 'mathml', displayMode: inline.display, throwOnError: false, strict: 'ignore' })
+        // The source of the formula is there to be copied, not to be found next to the formula itself.
+        .replaceAll('<annotation ', '<annotation data-pagefind-ignore ');
       return inline.display ? `<span class="math-block" tabindex="0">${html}</span>` : html;
     }
     case 'anchor': return options.anchors === false ? '' : `<span id="${escapeHtml(inline.id)}"></span>`;
@@ -82,7 +84,7 @@ function linkTarget(url: string): string | undefined {
   // "https://" alone is an example of a scheme that Doxygen took for an address.
   if (/^[a-z][a-z\d+.-]*:\/*$/i.test(url)) return undefined;
   if (isExternal(url) || /^[/#]/.test(url)) return href(url);
-  return config.repository ? `${config.repository.replace(/\/+$/, '')}/blob/HEAD/${url}` : undefined;
+  return inRepository(url);
 }
 
 type Image = Extract<Inline, { t: 'image' }>;
